@@ -35,10 +35,12 @@
 <style>
 /* Layout: sticky app bar (brand, module nav, refresh) over one working pane per route: Villa Management table, Villa Detail (header + tabs), Bookings list, Booking Calendar. Forms and confirms open as modals. */
 :root{
-  --bg:#F9FBFA; --surface:#FFFFFF; --surface-2:#F1F5F4; --line:#E3E9E7; --line-strong:#CDD7D4;
-  --fg:#14211E; --muted:#5B6D68;
-  --accent:#0E6B5A; --accent-fg:#FFFFFF; --accent-soft:#DCEFEA;
-  --in:#13804B; --in-soft:#DDF3E6; --out:#B4600B; --out-soft:#FBEBD6; --stay:#2D5DA8; --stay-soft:#E1EAF8;
+  /* high-contrast palette: white page, near-black text, darker borders, saturated status colors */
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#EEF2F1; --line:#C9D3D0; --line-strong:#9FAEAA;
+  --fg:#0A1411; --muted:#3B4945;
+  --accent:#0A5C4C; --accent-fg:#FFFFFF; --accent-soft:#D3ECE5;
+  --in:#0B7A3E; --in-soft:#D2F0DE; --out:#A34E00; --out-soft:#FCE3C8; --stay:#1D4E9E; --stay-soft:#D9E5F8;
+  --bar-bg:#CFDDF6; --bar-fg:#0E2F66;
   --bad:#B42318; --bad-soft:#FBE3E0; --warn:#8A6100; --warn-soft:#FFF3CC;
   --st-active:#13804B; --st-active-bg:#DDF3E6; --st-inactive:#5E6966; --st-inactive-bg:#ECEFEE; --st-maint:#B4600B; --st-maint-bg:#FBEBD6;
   --p-airbnb:#C1343B; --p-airbnb-bg:#FDE7E8; --p-booking:#123E8C; --p-booking-bg:#E2EAF8; --p-agoda:#6B3FA0; --p-agoda-bg:#EEE6F8;
@@ -148,7 +150,7 @@ main .wrap{padding-block:20px 48px;display:flex;flex-direction:column;gap:16px}
 .pb.direct{background:var(--p-direct-bg);color:var(--p-direct)} .pb.other{background:var(--p-other-bg);color:var(--p-other)}
 .pbs{display:flex;gap:4px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.pill.in{background:var(--in-soft);color:var(--in)} .pill.out{background:var(--out-soft);color:var(--out)} .pill.stay{background:var(--stay-soft);color:var(--stay)}
+.pill.in{background:var(--in);color:#fff} .pill.out{background:var(--out);color:#fff} .pill.stay{background:var(--stay);color:#fff}
 .pill.ok{background:var(--in-soft);color:var(--in)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.neutral{background:var(--surface-2);color:var(--muted)}
 mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 
@@ -280,6 +282,20 @@ textarea.msg{width:100%;min-height:190px;font-family:var(--f-body);font-size:13.
 .cell.sel{background:var(--accent-soft)}
 .cell .d{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .cell .occ{font-size:11px;color:var(--stay);background:var(--stay-soft);border-radius:999px;padding:0 6px}
+/* day counts in each calendar cell: IN / OUT / STAY */
+.cell .cnt{display:flex;gap:3px;flex-wrap:wrap;font-size:10.5px;font-weight:700;line-height:1}
+.cell .cnt span{padding:2px 4px;border-radius:4px;white-space:nowrap}
+.cell .cnt .i{background:var(--in);color:#fff} .cell .cnt .o{background:var(--out);color:#fff} .cell .cnt .s{background:var(--stay);color:#fff}
+.cell .cnt .z{background:var(--surface-2);color:var(--muted)}
+/* day popup */
+.dpop{display:flex;flex-direction:column;gap:14px}
+.dpop .grp h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
+.dpop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dpop li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.dpop li a,.dpop li b{font-weight:600;color:var(--fg);text-decoration:none;font-size:14px}
+.dpop li a:hover{color:var(--accent);text-decoration:underline}
+.dpop li .m{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dpop .none{font-size:13px;color:var(--muted)}
 .ev{font-size:11.5px;line-height:1.35;border-radius:4px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;border:0;text-align:left;cursor:pointer;width:100%}
 .ev.in{background:var(--in-soft);color:var(--in)} .ev.out{background:var(--out-soft);color:var(--out)}
 .ev:hover{text-decoration:underline}
@@ -289,7 +305,7 @@ textarea.msg{width:100%;min-height:190px;font-family:var(--f-body);font-size:13.
 .dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;font-weight:600}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;row-gap:3px;min-height:100px}
 .wk .cell{min-height:0;padding:6px}
-.bar{position:relative;z-index:1;align-self:center;height:22px;line-height:22px;padding:0 7px;font-size:11.5px;font-weight:600;background:var(--stay-soft);color:var(--stay);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;min-width:0;cursor:pointer}
+.bar{position:relative;z-index:1;align-self:center;height:22px;line-height:22px;padding:0 7px;font-size:11.5px;font-weight:600;background:var(--bar-bg);color:var(--bar-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;min-width:0;cursor:pointer}
 .bar.s{margin-left:5px;border-left:3px solid var(--in);border-top-left-radius:6px;border-bottom-left-radius:6px}
 .bar.e{margin-right:5px;border-right:3px solid var(--out);border-top-right-radius:6px;border-bottom-right-radius:6px}
 .bar.x{opacity:.55;text-decoration:line-through}
@@ -301,7 +317,7 @@ a.bar:hover{filter:brightness(.96);text-decoration:underline}
 /* modal */
 .scrim{position:fixed;inset:0;background:rgba(10,20,18,.45);z-index:40}
 .modal{position:fixed;z-index:41;top:max(24px,env(safe-area-inset-top,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(860px,calc(100% - 24px));background:var(--surface);border-radius:14px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
-.modal.small{bottom:auto;width:min(460px,calc(100% - 24px))}
+.modal.small{bottom:auto;width:min(460px,calc(100% - 24px));max-height:calc(100% - 48px)}
 .modal header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
 .modal header h2{margin:0;font-size:17px;flex:1;min-width:0}
 .modal .mb{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:20px}
@@ -1446,6 +1462,28 @@ function renderCalendarPage(){
 }
 function drawCalendar(){ const w = $("#cwrap"); if (w) renderCal(w, S.res.filter(b => bookingPass(b, true)), { month:S.calMonth, sel:S.selDay, scope:"main" }); }
 const BAR_PLAT = { airbnb:"Airbnb", booking:"Booking", agoda:"Agoda", trip:"Trip", direct:"Direct", other:"Other" };
+// Popup for one calendar day: villas checking in, checking out and staying, with counts. The day's full list stays under the calendar.
+function openDayPop(d, scope){
+  const src = scope === "hist" ? villaRes(S.route.id) : S.res.filter(b => bookingPass(b, true));
+  const items = src.filter(b => b.cin && !isCancelled(b) && stateOf(b, d));
+  const byName = (a, z) => { const n = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.sheetVilla || ""); }; return n(a).localeCompare(n(z)); };
+  const grp = k => items.filter(b => stateOf(b, d) === k).sort(byName);
+  const G = [["in","IN","Check-in"],["out","OUT","Check-out"],["stay","STAY","Staying"]];
+  const li = b => {
+    const v = b.villaId && S.vmap.get(b.villaId);
+    const name = v ? `<a href="#villa-${esc(v.villa_id)}">${ICON.home} ${esc(vName(v))}</a>` : `<b>${ICON.home} ${esc(b.sheetVilla || "Not linked to a villa")}</b>`;
+    return `<li>${name}<span class="m">${platBadge(b.platform)}<span class="gi">${ICON.user} ${esc(b.guest || "—")}</span>${b.guests ? `<span class="gi">${ICON.users} ${esc(b.guests)}</span>` : ""}<span class="num">${esc(fmtD(b.cin))} → ${esc(fmtD(b.cout))}</span></span></li>`;
+  };
+  const counts = G.map(([k, p]) => `${p} ${grp(k).length}`).join(" · ");
+  openModal(`
+    <header><h2 style="margin:0;font-size:16px">${esc(fmtDY(d))}${sameDay(d, today()) ? " · Today" : ""}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close" style="margin-left:auto">✕</button></header>
+    <div class="mb dpop">
+      <div class="secs">${G.map(([k, , l]) => `<button class="${k}" type="button" data-jump="dp-${k}">${l} <b>${grp(k).length}</b></button>`).join("")}</div>
+      ${G.map(([k, p, l]) => { const g = grp(k); return `<div class="grp" id="dp-${k}"><h3><span class="pill ${k}">${p}</span> ${l} <span class="muted num">${g.length}</span></h3>${g.length ? `<ul>${g.map(li).join("")}</ul>` : `<div class="none">NO Have</div>`}</div>`; }).join("")}
+    </div>
+    <footer><button class="btn l" type="button" data-act="mclose">ดูรายละเอียดด้านล่าง</button>${items.length ? `<button class="btn" type="button" data-dayn="${d.getTime()}">${lineIcon} แจ้ง Check-in / Check-out</button>` : ""}</footer>`, true);
+  const h = $("#modalRoot .modal"); if (h) h.setAttribute("aria-label", `${fmtDY(d)}: ${counts}`);
+}
 function renderCal(el, list, o){
   if (!S.resReady) { el.innerHTML = `<div class="empty">Loading bookings…</div>`; return; }
   const m = o.month, t = today(), first = new Date(m.getFullYear(), m.getMonth(), 1), start = addDays(first, -first.getDay());
@@ -1467,8 +1505,12 @@ function renderCal(el, list, o){
     for (let i = 0; i < 7; i++) {
       const d = addDays(ws, i);
       const occ = live.filter(b => !isCancelled(b) && b.cout && b.cin <= d && d < b.cout).length;
-      cells += `<div class="cell ${d.getMonth() !== m.getMonth() ? "other" : ""} ${sameDay(d, t) ? "today" : ""} ${sameDay(d, o.sel) ? "sel" : ""}" style="grid-column:${i + 1};grid-row:1 / span ${rowsN}" data-day="${d.getTime()}" data-scope="${o.scope}" role="button" tabindex="0" aria-label="${esc(fmtDY(d))}">
-        <span class="d num"><span>${d.getDate()}</span>${occ ? `<span class="occ" title="Villas occupied this night">${occ}</span>` : ""}</span></div>`;
+      const dn = { in:0, out:0, stay:0 };
+      live.forEach(b => { if (!isCancelled(b)) { const s = stateOf(b, d); if (s) dn[s]++; } });
+      const any = dn.in || dn.out || dn.stay;
+      const cnt = any ? `<span class="cnt num" title="Check-in ${dn.in} · Check-out ${dn.out} · Staying ${dn.stay}"><span class="${dn.in ? "i" : "z"}">IN ${dn.in}</span><span class="${dn.out ? "o" : "z"}">OUT ${dn.out}</span><span class="${dn.stay ? "s" : "z"}">STAY ${dn.stay}</span></span>` : "";
+      cells += `<div class="cell ${d.getMonth() !== m.getMonth() ? "other" : ""} ${sameDay(d, t) ? "today" : ""} ${sameDay(d, o.sel) ? "sel" : ""}" style="grid-column:${i + 1};grid-row:1 / span ${rowsN}" data-day="${d.getTime()}" data-scope="${o.scope}" role="button" tabindex="0" aria-label="${esc(fmtDY(d))}: ${dn.in} check-in, ${dn.out} check-out, ${dn.stay} staying">
+        <span class="d num"><span>${d.getDate()}</span>${occ ? `<span class="occ" title="Villas occupied this night">${occ}</span>` : ""}</span>${cnt}</div>`;
     }
     const bars = segs.map(sg => {
       const b = sg.b, v = b.villaId && S.vmap.get(b.villaId);
@@ -1482,7 +1524,7 @@ function renderCal(el, list, o){
       return v && !o.inVilla ? `<a class="${cls}" style="${style}" href="#villa-${esc(v.villa_id)}" title="${esc(tip)} — open villa">${inner}</a>`
         : `<span class="${cls}" style="${style}" title="${esc(tip)}" data-day="${b.cin.getTime()}" data-scope="${o.scope}">${inner}</span>`;
     }).join("");
-    weeks += `<div class="wk" style="grid-template-rows:30px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
+    weeks += `<div class="wk" style="grid-template-rows:46px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
   }
   let panel = "";
   if (o.sel) {
@@ -2024,8 +2066,9 @@ document.addEventListener("click", e => {
   }
   if (ds.day) {
     const d = new Date(+ds.day), sel = ds.scope === "hist" ? "hSel" : "selDay";
-    S[sel] = sameDay(S[sel], d) ? null : d;
+    S[sel] = d;
     ds.scope === "hist" ? renderPage() : drawCalendar();
+    openDayPop(d, ds.scope);
     // bring the day's list into view (it sits under the month grid, often off-screen on phones)
     if (S[sel]) setTimeout(() => { const p = document.getElementById("cpanel-" + (ds.scope || "main")); if (p) p.scrollIntoView({ block:"start", behavior:"smooth" }); }, 30);
     return;
