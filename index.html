@@ -305,6 +305,7 @@ textarea.msg{width:100%;min-height:190px;font-family:var(--f-body);font-size:13.
 .dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;font-weight:600}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;row-gap:3px;min-height:100px}
 .wk .cell{min-height:0;padding:6px}
+.wk.compact{min-height:78px}
 .bar{position:relative;z-index:1;align-self:center;height:22px;line-height:22px;padding:0 7px;font-size:11.5px;font-weight:600;background:var(--bar-bg);color:var(--bar-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;min-width:0;cursor:pointer}
 .bar.s{margin-left:5px;border-left:3px solid var(--in);border-top-left-radius:6px;border-bottom-left-radius:6px}
 .bar.e{margin-right:5px;border-right:3px solid var(--out);border-top-right-radius:6px;border-bottom-right-radius:6px}
@@ -1454,7 +1455,7 @@ function renderCalendarPage(){
   if (S.mounted !== "calendar") {
     S.mounted = "calendar";
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
-      <div class="phead"><div><h1>Calendar</h1><p>Each bar runs from check-in to check-out. Click a villa bar to open its Villa Detail page, or a day to list its activity.</p></div></div>
+      <div class="phead"><div><h1>Calendar</h1><p>Each day shows how many villas check in, check out and stay. Click a day to see the villas.</p></div></div>
       ${bookingToolbar(false)}<div id="cwrap"></div></div>`;
     wireBookingToolbar(drawCalendar);
   }
@@ -1493,8 +1494,9 @@ function renderCal(el, list, o){
   for (let w = 0; w < 6; w++) {
     const ws = addDays(start, w * 7), we = addDays(ws, 6);
     if (w >= 4 && ws.getMonth() !== m.getMonth() && ws > first) break;
-    // stay bars: check-in day through check-out day, split per week
-    const segs = live.filter(b => b.cin <= we && (b.cout || b.cin) >= ws)
+    // stay bars: check-in day through check-out day, split per week.
+    // The main Calendar shows only the IN/OUT/STAY counts (details open in the day popup); villa pages keep their bars.
+    const segs = (o.scope === "main" ? [] : live.filter(b => b.cin <= we && (b.cout || b.cin) >= ws))
       .map(b => { const end = b.cout || b.cin, s = b.cin < ws ? ws : b.cin, e = end > we ? we : end;
         return { b, c1: Math.round((s - ws) / DAY) + 1, c2: Math.round((e - ws) / DAY) + 2, starts: b.cin >= ws, ends: end <= we }; })
       .sort((a, z) => a.c1 - z.c1 || (z.c2 - z.c1) - (a.c2 - a.c1));
@@ -1524,7 +1526,7 @@ function renderCal(el, list, o){
       return v && !o.inVilla ? `<a class="${cls}" style="${style}" href="#villa-${esc(v.villa_id)}" title="${esc(tip)} — open villa">${inner}</a>`
         : `<span class="${cls}" style="${style}" title="${esc(tip)}" data-day="${b.cin.getTime()}" data-scope="${o.scope}">${inner}</span>`;
     }).join("");
-    weeks += `<div class="wk" style="grid-template-rows:46px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
+    weeks += `<div class="wk${o.scope === "main" ? " compact" : ""}" style="grid-template-rows:46px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
   }
   let panel = "";
   if (o.sel) {
@@ -1540,7 +1542,7 @@ function renderCal(el, list, o){
       <button class="btn sm" type="button" data-cal="-1" data-scope="${o.scope}" aria-label="Previous month">‹</button>
       <button class="btn sm" type="button" data-cal="0" data-scope="${o.scope}">Today</button>
       <button class="btn sm" type="button" data-cal="1" data-scope="${o.scope}" aria-label="Next month">›</button></div>
-    <div class="legend"><span><i style="background:var(--stay-soft);border-left:3px solid var(--in);border-right:3px solid var(--out)"></i>Stay: check-in (green edge) to check-out (orange edge)</span><span><i style="background:var(--stay-soft);border-radius:50%"></i>Number of villas occupied that night</span></div>
+    <div class="legend">${o.scope === "main" ? `<span><i style="background:var(--in)"></i>IN check-in</span><span><i style="background:var(--out)"></i>OUT check-out</span><span><i style="background:var(--stay)"></i>STAY staying</span>` : `<span><i style="background:var(--stay-soft);border-left:3px solid var(--in);border-right:3px solid var(--out)"></i>Stay: check-in (green edge) to check-out (orange edge)</span>`}<span><i style="background:var(--stay-soft);border-radius:50%"></i>Number of villas occupied that night</span></div>
     <div class="calscroll"><div class="calgrid"><div class="dows">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x => `<div class="dow">${x}</div>`).join("")}</div>${weeks}</div></div>
     ${panel}</div>`;
 }
