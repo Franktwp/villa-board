@@ -283,8 +283,16 @@ textarea.msg{width:100%;min-height:190px;font-family:var(--f-body);font-size:13.
 .cell .d{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .cell .occ{font-size:11px;color:var(--stay);background:var(--stay-soft);border-radius:999px;padding:0 6px}
 /* day counts in each calendar cell: IN / OUT / STAY */
-.cell .cnt{display:flex;gap:3px;flex-wrap:wrap;font-size:10.5px;font-weight:700;line-height:1}
-.cell .cnt span{padding:2px 4px;border-radius:4px;white-space:nowrap}
+.cell .cnt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;font-weight:700;line-height:1}
+.cell .cnt span{padding:3px 6px;border-radius:4px;white-space:nowrap;max-width:100%;overflow:hidden}
+.cell .cnt em{font-style:normal}
+.cell .cnt .ls{display:none}
+/* narrow day cells (phones): short words so the numbers stay visible */
+@media (max-width:760px){
+  .cell .cnt{font-size:10px;gap:2px}
+  .cell .cnt span{padding:2px 3px;letter-spacing:-.2px}
+  .cell .cnt .lf{display:none} .cell .cnt .ls{display:inline}
+}
 .cell .cnt .i{background:var(--in);color:#fff} .cell .cnt .o{background:var(--out);color:#fff} .cell .cnt .s{background:var(--stay);color:#fff}
 .cell .cnt .z{background:var(--surface-2);color:var(--muted)}
 /* day popup */
@@ -305,7 +313,7 @@ textarea.msg{width:100%;min-height:190px;font-family:var(--f-body);font-size:13.
 .dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;font-weight:600}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;row-gap:3px;min-height:100px}
 .wk .cell{min-height:0;padding:6px}
-.wk.compact{min-height:78px}
+.wk.compact{min-height:96px}
 .bar{position:relative;z-index:1;align-self:center;height:22px;line-height:22px;padding:0 7px;font-size:11.5px;font-weight:600;background:var(--bar-bg);color:var(--bar-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;min-width:0;cursor:pointer}
 .bar.s{margin-left:5px;border-left:3px solid var(--in);border-top-left-radius:6px;border-bottom-left-radius:6px}
 .bar.e{margin-right:5px;border-right:3px solid var(--out);border-top-right-radius:6px;border-bottom-right-radius:6px}
@@ -1510,7 +1518,7 @@ function renderCal(el, list, o){
       const dn = { in:0, out:0, stay:0 };
       live.forEach(b => { if (!isCancelled(b)) { const s = stateOf(b, d); if (s) dn[s]++; } });
       const any = dn.in || dn.out || dn.stay;
-      const cnt = any ? `<span class="cnt num" title="Check-in ${dn.in} · Check-out ${dn.out} · Staying ${dn.stay}"><span class="${dn.in ? "i" : "z"}">IN ${dn.in}</span><span class="${dn.out ? "o" : "z"}">OUT ${dn.out}</span><span class="${dn.stay ? "s" : "z"}">STAY ${dn.stay}</span></span>` : "";
+      const cnt = any ? `<span class="cnt num" title="Check-in ${dn.in} · Check-out ${dn.out} · Staying ${dn.stay}"><span class="${dn.in ? "i" : "z"}"><em class="lf">Check In</em><em class="ls">In</em> ${dn.in}</span><span class="${dn.out ? "o" : "z"}"><em class="lf">Check Out</em><em class="ls">Out</em> ${dn.out}</span><span class="${dn.stay ? "s" : "z"}"><em class="lf">Staying</em><em class="ls">Stay</em> ${dn.stay}</span></span>` : "";
       cells += `<div class="cell ${d.getMonth() !== m.getMonth() ? "other" : ""} ${sameDay(d, t) ? "today" : ""} ${sameDay(d, o.sel) ? "sel" : ""}" style="grid-column:${i + 1};grid-row:1 / span ${rowsN}" data-day="${d.getTime()}" data-scope="${o.scope}" role="button" tabindex="0" aria-label="${esc(fmtDY(d))}: ${dn.in} check-in, ${dn.out} check-out, ${dn.stay} staying">
         <span class="d num"><span>${d.getDate()}</span>${occ ? `<span class="occ" title="Villas occupied this night">${occ}</span>` : ""}</span>${cnt}</div>`;
     }
@@ -1526,7 +1534,7 @@ function renderCal(el, list, o){
       return v && !o.inVilla ? `<a class="${cls}" style="${style}" href="#villa-${esc(v.villa_id)}" title="${esc(tip)} — open villa">${inner}</a>`
         : `<span class="${cls}" style="${style}" title="${esc(tip)}" data-day="${b.cin.getTime()}" data-scope="${o.scope}">${inner}</span>`;
     }).join("");
-    weeks += `<div class="wk${o.scope === "main" ? " compact" : ""}" style="grid-template-rows:46px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
+    weeks += `<div class="wk${o.scope === "main" ? " compact" : ""}" style="grid-template-rows:82px ${lanes.length ? `repeat(${lanes.length}, 22px) ` : ""}minmax(10px,1fr)">${cells}${bars}</div>`;
   }
   let panel = "";
   if (o.sel) {
@@ -1542,7 +1550,7 @@ function renderCal(el, list, o){
       <button class="btn sm" type="button" data-cal="-1" data-scope="${o.scope}" aria-label="Previous month">‹</button>
       <button class="btn sm" type="button" data-cal="0" data-scope="${o.scope}">Today</button>
       <button class="btn sm" type="button" data-cal="1" data-scope="${o.scope}" aria-label="Next month">›</button></div>
-    <div class="legend">${o.scope === "main" ? `<span><i style="background:var(--in)"></i>IN check-in</span><span><i style="background:var(--out)"></i>OUT check-out</span><span><i style="background:var(--stay)"></i>STAY staying</span>` : `<span><i style="background:var(--stay-soft);border-left:3px solid var(--in);border-right:3px solid var(--out)"></i>Stay: check-in (green edge) to check-out (orange edge)</span>`}<span><i style="background:var(--stay-soft);border-radius:50%"></i>Number of villas occupied that night</span></div>
+    <div class="legend">${o.scope === "main" ? `<span><i style="background:var(--in)"></i>Check In</span><span><i style="background:var(--out)"></i>Check Out</span><span><i style="background:var(--stay)"></i>Staying</span>` : `<span><i style="background:var(--stay-soft);border-left:3px solid var(--in);border-right:3px solid var(--out)"></i>Stay: check-in (green edge) to check-out (orange edge)</span>`}<span><i style="background:var(--stay-soft);border-radius:50%"></i>Number of villas occupied that night</span></div>
     <div class="calscroll"><div class="calgrid"><div class="dows">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x => `<div class="dow">${x}</div>`).join("")}</div>${weeks}</div></div>
     ${panel}</div>`;
 }
