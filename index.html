@@ -426,6 +426,22 @@ legend{font-weight:600;font-size:14.5px;padding:0;margin-bottom:4px}
   .bar.e{margin-right:2px;border-right-width:2px}
   .calhead h2{font-size:16px}
 }
+/* easier reading: slightly larger, heavier text and firmer box edges everywhere */
+:root{--line:#AAB8B4;--line-strong:#7E8F8A}
+body{font-size:15px;font-weight:500;-webkit-font-smoothing:antialiased}
+b,strong,h1,h2,h3,.bk .who a,.stat b{font-weight:700}
+.bk,.cell,.stat,.panel,.tcard,.vcard,.dpop li,.modal{border-width:1.5px;border-color:var(--line)}
+.bk{font-size:14px;padding:10px 14px;box-shadow:0 1px 3px rgba(10,20,17,.06)}
+.bk .who a{font-size:15.5px}
+.bk .meta{font-size:13.5px;color:var(--fg)}
+.bk .booked{font-size:12.5px;color:var(--muted)}
+.bk .dates{font-size:13.5px;font-weight:600}
+.bk .amt{font-size:15.5px}
+.bk .acts2{border-top:1.5px dashed var(--line)}
+.inp,.sel{border-width:1.5px;border-color:var(--line-strong)}
+.btn{border-width:1.5px}
+.bday,.sech{color:var(--fg)}
+.vpick{flex:none;width:100%;margin-bottom:6px;display:block}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -596,7 +612,7 @@ const S = {
   // detail
   tab: "overview", reveal: false, histMode: "list", hCal: null, hSel: null,
   // bookings
-  bq: "", bPlat: "", bStatus: "", rng: ls.get("rng") === "custom" ? "upcoming" : (ls.get("rng") || "upcoming"), bDateBy: "stay", bFrom: "", bTo: "", calMonth: startOfMonth(today()), selDay: null,
+  bq: "", bPlat: "", bStatus: "", rng: "today", // Booking always opens on today's check-ins, check-outs and stays bDateBy: "stay", bFrom: "", bTo: "", calMonth: startOfMonth(today()), selDay: null,
   mounted: ""
 };
 let db = null, user = null, mcpP = null;
@@ -938,7 +954,7 @@ function updateFilterCounts(){
   document.querySelectorAll(".toolbar").forEach(tb => {
     const c = tb.querySelector(".ftoggle .cnt"); if (!c) return;
     let n = 0;
-    tb.querySelectorAll("select").forEach(s => { if (s.id === "vSort" || s.id === "bDateBy") return; if (s.id === "rng" ? s.value !== "upcoming" : s.value) n++; });
+    tb.querySelectorAll("select").forEach(s => { if (s.id === "vSort" || s.id === "bDateBy") return; if (s.id === "rng" ? s.value !== "today" : s.value) n++; });
     c.textContent = n; c.hidden = !n;
   });
 }
@@ -1383,7 +1399,7 @@ function bookingToolbar(withRange){
     ${ftoggleBtn()}
     <select class="sel" id="bPlat" aria-label="Platform"><option value="">All platforms</option>${PLATS.map(p => `<option value="${p.key}">${p.label}</option>`).join("")}</select>
     <select class="sel" id="bStatus" aria-label="Status"><option value="">All statuses</option>${sts.map(s => `<option>${esc(s)}</option>`).join("")}<option value="unlinked">Not linked to a villa</option></select>
-    ${withRange ? `<select class="sel" id="rng" aria-label="Date range"><option value="upcoming">Upcoming + staying</option><option value="today">Today</option><option value="7d">Next 7 days</option><option value="month">This month</option><option value="all">All dates</option><option value="custom">Custom dates</option></select>
+    ${withRange ? `<select class="sel" id="rng" aria-label="Date range"><option value="today">Today</option><option value="upcoming">Upcoming + staying</option><option value="7d">Next 7 days</option><option value="month">This month</option><option value="all">All dates</option><option value="custom">Custom dates</option></select>
     <div class="dfilter" role="group" aria-label="Date filter">
       <select class="sel" id="bDateBy" aria-label="Filter dates by"><option value="stay">Stay dates</option><option value="cin">Check-in date</option><option value="cout">Check-out date</option><option value="booked">Reservation date</option></select>
       <label for="bFrom">From</label><input class="inp" id="bFrom" type="date">
@@ -1812,8 +1828,10 @@ function openBookingForm(editKey){
       <p class="muted" style="margin:0;font-size:13px">${eb ? `Changes are saved to row ${eb.row} of the Google Sheet's <b>Reservation</b> tab.${eb.villaId ? "" : " This booking isn't linked to a villa yet — choose one below."}` : "Saved as a new row in the Google Sheet's <b>Reservation</b> tab, linked to the villa by Villa ID."}</p>
       <div class="fg">
         ${F("platform", "Platform", val.platform, { type:"select", req:true, options:plats.map(p => [p, p]) })}
-        <div class="f w2" data-wrap="villa"><label for="f_villa">Villa <span class="req" aria-hidden="true">*</span></label>
-          <select class="inp" id="f_villa" data-f="villa"><option value="">Choose a villa…</option>${villas.map(v => `<option value="${esc(v.villa_id)}" ${v.villa_id === val.villa ? "selected" : ""}>${esc(v.villa_id)} · ${esc(vName(v))}${v.room_number ? " · Room " + esc(v.room_number) : ""}</option>`).join("")}</select>
+        <div class="f w2" data-wrap="villa"><label for="f_villa_q">Villa <span class="req" aria-hidden="true">*</span></label>
+          <label class="search vpick">${ICON.search}<input class="inp" id="f_villa_q" type="search" placeholder="พิมพ์ค้นหาชื่อวิลล่า, Villa ID หรือชื่อบน OTA…" autocomplete="off" aria-label="Search villas"></label>
+          <select class="inp" id="f_villa" data-f="villa" aria-label="Villa"><option value="">Choose a villa…</option>${villas.map(v => `<option value="${esc(v.villa_id)}" ${v.villa_id === val.villa ? "selected" : ""}>${esc(v.villa_id)} · ${esc(vName(v))}${v.room_number ? " · Room " + esc(v.room_number) : ""}</option>`).join("")}</select>
+          <span class="muted vcount" id="f_villa_n" style="font-size:12px"></span>
           ${eb && eb.sheetVilla ? `<span class="muted" style="font-size:12px">Name in sheet: “${esc(eb.sheetVilla)}”</span>` : ""}
           <span class="err" hidden></span></div>
         ${F("booked", "Booking date", val.booked, { type:"date", req:true })}
@@ -1835,6 +1853,22 @@ function openBookingForm(editKey){
     if (a && (!z || z <= a)) { $("#f_cout").min = isoDate(addDays(a, 1)); }
   };
   $("#f_cin").addEventListener("change", nights);
+  // Villa search: typing filters the villa list (name, Villa ID, room, and the names used on each OTA); one match is picked automatically.
+  const vHay = new Map(villas.map(v => [v.villa_id, norm([v.villa_id, vName(v), v.villa_name, v.room_number, ...(v.listings || []).map(l => l.property_name), v.owner && v.owner.line_group].join(" "))]));
+  const vOpt = v => `<option value="${esc(v.villa_id)}">${esc(v.villa_id)} · ${esc(vName(v))}${v.room_number ? " · Room " + esc(v.room_number) : ""}</option>`;
+  const filterVillas = () => {
+    const sel = $("#f_villa"), cur = sel.value;
+    const terms = $("#f_villa_q").value.trim().split(/\s+/).map(norm).filter(Boolean);
+    const hits = terms.length ? villas.filter(v => terms.every(t => vHay.get(v.villa_id).includes(t))) : villas;
+    sel.innerHTML = `<option value="">${hits.length ? (terms.length ? `เลือกวิลล่า (${hits.length} รายการที่ตรง)` : "Choose a villa…") : "ไม่พบวิลล่าที่ตรงกับคำค้น"}</option>${hits.map(vOpt).join("")}`;
+    // keep the current choice only while it still matches the search
+    if (hits.length === 1 && terms.length) sel.value = hits[0].villa_id;
+    else sel.value = hits.some(v => v.villa_id === cur) ? cur : "";
+    $("#f_villa_n").textContent = terms.length ? `พบ ${hits.length} วิลล่า${hits.length === 1 ? " · เลือกให้แล้ว" : ""}` : "";
+    sel.dispatchEvent(new Event("change", { bubbles:true }));
+  };
+  $("#f_villa_q").addEventListener("input", filterVillas);
+  $("#f_villa_q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#f_villa").focus(); } });
   ["f_villa","f_cin","f_cout"].forEach(id => $("#" + id).addEventListener("change", () => { S._bOverlapOk = false; $("#bsave").textContent = eb ? "Save changes" : "Save booking"; $("#bWarn").hidden = true; }));
   S._bOverlapOk = false;
 }
