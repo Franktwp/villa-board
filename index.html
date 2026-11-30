@@ -442,6 +442,29 @@ b,strong,h1,h2,h3,.bk .who a,.stat b{font-weight:700}
 .btn{border-width:1.5px}
 .bday,.sech{color:var(--fg)}
 .vpick{flex:none;width:100%;margin-bottom:6px;display:block}
+/* calendar day panel: Check-in | Check-out | Staying cards side by side */
+.mcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.mcol{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);box-shadow:0 1px 3px rgba(10,20,17,.06);scroll-margin-top:12px}
+.mcol h3{margin:0;padding:11px 14px;color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;letter-spacing:.2px}
+.mcol h3 .n{min-width:30px;height:26px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.95);display:inline-grid;place-items:center;font-size:14px}
+.mcol.in{border-color:var(--in)} .mcol.in h3{background:var(--in)} .mcol.in h3 .n{color:var(--in)}
+.mcol.out{border-color:var(--out)} .mcol.out h3{background:var(--out)} .mcol.out h3 .n{color:var(--out)}
+.mcol.stay{border-color:var(--stay)} .mcol.stay h3{background:var(--stay)} .mcol.stay h3 .n{color:var(--stay)}
+.mcol .body{padding:10px;display:flex;flex-direction:column;gap:10px}
+.mcol .secempty{padding:10px 4px;text-align:center;font-weight:600}
+.mc{border:1.5px solid var(--line);border-left-width:5px;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;background:var(--surface)}
+.mc.in{border-left-color:var(--in)} .mc.out{border-left-color:var(--out)} .mc.stay{border-left-color:var(--stay)}
+.mc .vn a{font-weight:700;font-size:15px;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
+.mc .vn a:hover{color:var(--accent);text-decoration:underline}
+.mc .vn .ic{color:var(--accent);margin-right:5px;vertical-align:-2px}
+.mc .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.mc .meta .gi{display:inline-flex;align-items:center;gap:4px}
+.mc .dts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:600;font-size:13px}
+.mc .dts .pill{height:20px;font-size:11px;border-radius:5px}
+.mc .amt{margin-left:auto;font-size:15px}
+.mc .acts2{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1.5px dashed var(--line)}
+.mc .acts2 .btn.sm{height:30px;flex:1 1 auto}
+@media (max-width:1100px){.mcols{grid-template-columns:minmax(0,1fr)}}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -1349,6 +1372,24 @@ function moveSections(list, from, to, kinds, opt = {}){
   };
   const span = oneDay ? fmtDY(from) : `${from ? fmtD(from) : "…"} – ${to ? fmtD(to) : "…"}`;
   const id = k => `sec-${opt.scope || "b"}-${k}`;
+  // Calendar day panel: three cards side by side (Check-in | Check-out | Staying), each with a solid colored headline.
+  if (opt.cols) {
+    const card = (b, k) => {
+      const v = b.villaId && S.vmap.get(b.villaId);
+      const name = v ? `<a href="#villa-${esc(v.villa_id)}">${ICON.home}${esc(vName(v))}</a> <span class="mono muted">${esc(v.villa_id)}</span>` : `${ICON.home}<span class="unl">${esc(b.sheetVilla || "Not linked to a villa")}</span>`;
+      const edit = b.pending ? "" : `<button class="btn sm" type="button" data-bedit="${esc(b.key)}" title="Edit or add details to this booking">${ICON.edit} Edit</button>`;
+      return `<div class="mc ${k}" data-bkey="${esc(b.key)}">
+        <div class="vn">${name}</div>
+        <div class="meta"><span class="gi">${ICON.user}${esc(b.guest || "—")}</span>${b.guests ? `<span class="gi">${ICON.users}${esc(b.guests)}</span>` : ""}${platBadge(b.platform)}</div>
+        <div class="dts num"><span class="pill in">IN</span> ${esc(fmtD(b.cin))} <span class="pill out">OUT</span> ${esc(fmtD(b.cout))}${b.nights != null ? ` <span class="muted">· ${b.nights} night${b.nights === 1 ? "" : "s"}</span>` : ""}</div>
+        <div class="meta">${statusPill(b.status)}${b.amount ? `<b class="amt num">${fmtAmt(b.amount)}</b>` : ""}${b.bid ? `<span class="mono">#${esc(b.bid)}</span>` : ""}</div>
+        <div class="acts2">${notifyBtns(b)}${edit}${v ? lineBtn(v.owner && v.owner.line_link, v.owner && v.owner.line_group, "sm") : ""}</div>
+      </div>`;
+    };
+    return `<div class="mcols">${kinds.map(k => { const m = meta[k], items = sec[k];
+      return `<section class="mcol ${k}" id="${id(k)}"><h3><span>${m.label}</span><span class="n num">${items.length}</span></h3>
+        <div class="body">${items.length ? items.map(b => card(b, k)).join("") : `<div class="secempty">${m.none}</div>`}</div></section>`; }).join("")}</div>`;
+  }
   const chips = `<div class="secs">${kinds.map(k => `<button class="${k}" type="button" data-jump="${id(k)}">${meta[k].label} <b>${sec[k].length}</b></button>`).join("")}</div>`;
   const body = kinds.map(k => {
     const m = meta[k], items = sec[k];
@@ -1560,7 +1601,7 @@ function renderCal(el, list, o){
     panel = `<div class="cpanel" id="cpanel-${esc(o.scope)}" style="display:flex;flex-direction:column;gap:8px;scroll-margin-top:12px">
       <div class="calhead"><h2 style="font-size:15px">${esc(fmtDY(o.sel))}${sameDay(o.sel, t) ? " · Today" : ""}</h2>
         <span class="muted" style="font-size:13px">${items.length} booking${items.length === 1 ? "" : "s"}: ${n("in")} check-in · ${n("out")} check-out · ${n("stay")} staying</span></div>
-      ${items.length ? moveSections(items, o.sel, o.sel, ["in","out","stay"], { inVilla:o.inVilla, scope:o.scope }) : `<div class="empty">No check-ins, check-outs or stays on this day.</div>`}</div>`;
+      ${items.length ? moveSections(items, o.sel, o.sel, ["in","out","stay"], { inVilla:o.inVilla, scope:o.scope, cols:!o.inVilla }) : `<div class="empty">No check-ins, check-outs or stays on this day.</div>`}</div>`;
   }
   el.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
     <div class="calhead"><h2>${esc(fmtMonth(m))}</h2>
