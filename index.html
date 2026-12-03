@@ -564,6 +564,13 @@ h1{font-weight:800;letter-spacing:-.02em}
 .nsum{display:inline-flex;gap:6px}
 .nlist .it{flex-wrap:wrap;gap:8px;padding:10px 12px;border:0;border-radius:12px;background:var(--surface-2)}
 .nlist .it .btn.line{height:30px}
+/* notice page: one card per owner */
+.osec{display:flex;flex-direction:column;gap:12px}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.ocard{background:var(--surface);border-radius:var(--r);box-shadow:var(--card-shadow);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ocard header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ocard header b{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.ocard textarea{font-size:13px;line-height:1.5;resize:vertical}
 /* nav labels: full names on wide screens, short ones in the phone's bottom bar */
 .nav .sh{display:none}
 @media (max-width:900px){.nav .lg{display:none}.nav .sh{display:inline}.nav a{font-size:11px;padding:6px 2px}}
@@ -2265,6 +2272,57 @@ function dayNoticeText(d, onlyKey){
     outs.length ? outs.map(b => block(b, "out")).join("\n\n") : "NO Have"
   ].join("\n");
 }
+/* ----- notices per owner: every villa of one owner in one message ----- */
+// Owner = the villa's LINE group (link, else group name). Villas with neither stand alone.
+function ownerKeyOf(b){
+  const v = b.villaId && S.vmap.get(b.villaId);
+  if (!v) return { key: "x:" + (b.sheetVilla || b.key), title: b.sheetVilla || "Not linked to a villa", link: "" };
+  const o = ownerOf(v);
+  if (okLink(o.line_link)) return { key: "l:" + o.line_link, title: o.line_group || vName(v), link: okLink(o.line_link) };
+  if (o.line_group) return { key: "g:" + norm(o.line_group), title: o.line_group, link: "" };
+  return { key: "v:" + v.villa_id, title: vName(v), link: "" };
+}
+// One owner's message: same pattern as the day notice, but each platform is written once with its villas under it.
+function ownerNoticeText(d, ins, outs, name){
+  const part = (list, kind) => {
+    if (!list.length) return "NO Have";
+    const groups = new Map();
+    list.forEach(b => { const k = b.pkey || "other"; if (!groups.has(k)) groups.set(k, { plat: b.platform, items: [] }); groups.get(k).items.push(b); });
+    return [...groups.entries()].map(([k, g]) => [PLAT_LINE[k] || ("▫️ " + (g.plat || "Other")),
+      ...g.items.map(b => {
+        const st = S.stay[b.key] || {};
+        const sent = kind === "in" ? (st.checked_in_at ? " > ส่งอินแล้ว" : "") : (st.checked_out_at ? " > ส่งเอาท์แล้ว" : "");
+        return "🏠" + name(b) + sent + "\n" + `${dShort(b.cin)} - ${dShort(b.cout)}`;
+      })].join("\n")).join("\n\n");
+  };
+  return [`📅 Check-in / Check-out ${dDots(d)}`, `🟢 IN ${dLong(d)}`, "", part(ins, "in"), "", SEP_LINE, `🔴 OUT ${dLong(d)}`, "", part(outs, "out")].join("\n");
+}
+// Notice page: one card per owner, ready to copy and send to that owner's LINE group.
+function ownerSection(d){
+  const list = ownerNotices(d);
+  if (!list.length) return "";
+  return `<section class="osec" aria-labelledby="oh">
+    <div class="phead" style="align-items:center"><div><h2 id="oh" style="margin:0;font-size:20px;font-weight:800">แจ้ง Owner</h2>
+      <p style="margin:2px 0 0">รวมทุกห้องของ Owner เดียวกันเป็นข้อความเดียว · ${list.length} Owner</p></div></div>
+    <div class="ocards">${list.map((g, i) => `<article class="ocard">
+      <header><b>${esc(g.title)}</b><span class="nsum"><span class="pill in">IN ${g.ins.length}</span><span class="pill out">OUT ${g.outs.length}</span></span></header>
+      <small class="muted">${g.villas} ห้อง${g.link ? "" : " · ยังไม่มีลิงก์กลุ่ม LINE"}</small>
+      <textarea class="inp msg" id="omsg-${i}" aria-label="Message for ${esc(g.title)}" rows="${Math.min(18, g.text.split("\n").length + 1)}">${esc(g.text)}</textarea>
+      <div class="qa">
+        <button class="btn sm" type="button" data-copyfrom="omsg-${i}">${ICON.copy} Copy</button>
+        ${g.link ? `<a class="btn line sm" ${lineLinkAttrs(g.link)} data-copyfrom="omsg-${i}">${lineIcon} Copy &amp; open LINE ของ Owner</a>`
+          : `<a class="btn line sm" href="${LINE_HOME}" target="_blank" rel="noopener" data-copyfrom="omsg-${i}">${lineIcon} Copy &amp; open LINE</a>`}
+      </div></article>`).join("")}</div></section>`;
+}
+function ownerNotices(d){
+  const { ins, outs, name } = dayMoves(d);
+  const m = new Map();
+  const add = (b, k) => { const o = ownerKeyOf(b); if (!m.has(o.key)) m.set(o.key, { ...o, ins: [], outs: [] }); m.get(o.key)[k].push(b); };
+  ins.forEach(b => add(b, "ins")); outs.forEach(b => add(b, "outs"));
+  return [...m.values()].map(g => ({ ...g, text: ownerNoticeText(d, g.ins, g.outs, name), villas: new Set(g.ins.concat(g.outs).map(b => b.villaId || b.sheetVilla)).size }))
+    .sort((a, z) => (z.ins.length + z.outs.length) - (a.ins.length + a.outs.length) || a.title.localeCompare(z.title));
+}
+
 // focusKey/kind: opened from one booking's แจ้ง button (its check-in or check-out day)
 function openDayNotice(d, focusKey, kind){
   S._nDay = d; S._nKey = focusKey || null; S._nKind = kind || null;
@@ -2315,7 +2373,8 @@ function openDayNotice(d, focusKey, kind){
             <p class="muted" style="margin:0;font-size:12.5px">${canMark ? "กด Mark แล้วข้อความจะเติม “> ส่งอินแล้ว” หรือ “> ส่งเอาท์แล้ว” ให้ · " : ""}Open LINE เปิดกลุ่มของวิลล่านั้น</p>`
             : `<div class="empty">ไม่มีเช็คอินหรือเช็คเอาท์ในวันนี้ · NO Have</div>`}
         </section>
-      </div></div>`;
+      </div>
+      ${ownerSection(d)}</div>`;
     const nd = $("#ndate");
     if (nd) nd.addEventListener("change", e => { const x = parseDate(e.target.value); if (x) openDayNotice(x); });
     return;
@@ -2381,6 +2440,7 @@ document.addEventListener("click", e => {
   const ds = t.dataset;
   if (ds.copy) { copyText(ds.copy, ds.copyLabel); if (t.tagName === "A") return; e.preventDefault(); return; }
   if (ds.copymsg) { const m = $("#nmsg"); if (m) copyText(m.value, "Message copied"); return; }
+  if (ds.copyfrom) { const m = document.getElementById(ds.copyfrom); if (m) copyText(m.value, "Message copied"); if (t.tagName !== "A") e.preventDefault(); return; }
   if (ds.notify) { const b = S.res.find(x => x.key === ds.key); if (b) openDayNotice(ds.notify === "in" ? b.cin : (b.cout || b.cin), b.key, ds.notify); return; }
   if (ds.dayn) { openDayNotice(new Date(+ds.dayn)); return; }
   if (ds.bday) {
