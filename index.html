@@ -1103,7 +1103,7 @@ function sheetLineIndex(){
   if (_lineSrc === S.sheetVillaRows) return _lineIdx;
   const m = new Map();
   mapSheetRows(S.sheetVillaRows).forEach(sv => {
-    if (!sv.owner.line_link) return;
+    if (!sv.owner.line_link && !sv.owner.line_group) return;
     (sv.source.keys || [sv.source.key]).forEach(k => { if (k && !m.has("k:" + k)) m.set("k:" + k, sv); });
     sv.listings.forEach(l => { const n = norm(l.property_name); if (n && !m.has("n:" + n)) m.set("n:" + n, sv); });
   });
@@ -1119,7 +1119,8 @@ const okLink = s => /^https?:\/\//i.test(String(s || "").trim()) ? String(s).tri
 // Owner contact with the LINE link resolved: the sheet's link first, then the one saved in Edit Villa.
 function ownerOf(v){
   const o = (v && v.owner) || {}, sv = sheetVillaFor(v);
-  return { ...o, line_link: okLink(sv && sv.owner.line_link) || okLink(o.line_link), line_group: o.line_group || (sv && sv.owner.line_group) || "" };
+  // the sheet is where the team keeps group names and links, so it wins over the copy saved with the villa
+  return { ...o, line_link: okLink(sv && sv.owner.line_link) || okLink(o.line_link), line_group: (sv && sv.owner.line_group) || o.line_group || "" };
 }
 function villaLineBtn(v, cls = ""){ const o = ownerOf(v); return lineBtn(o.line_link, o.line_group, cls); }
 // On a computer, line.me group links only show a QR code, and LINE for PC has no link that opens a given group
@@ -2273,13 +2274,14 @@ function dayNoticeText(d, onlyKey){
   ].join("\n");
 }
 /* ----- notices per owner: every villa of one owner in one message ----- */
-// Owner = the villa's LINE group (link, else group name). Villas with neither stand alone.
+// Owner = the villa's LINE group name (the Linegroup column), else its group link. Villas with neither stand alone.
+// The name comes first: two groups typed with the same link by mistake still get separate cards.
 function ownerKeyOf(b){
   const v = b.villaId && S.vmap.get(b.villaId);
   if (!v) return { key: "x:" + (b.sheetVilla || b.key), title: b.sheetVilla || "Not linked to a villa", link: "" };
-  const o = ownerOf(v);
-  if (okLink(o.line_link)) return { key: "l:" + o.line_link, title: o.line_group || vName(v), link: okLink(o.line_link) };
-  if (o.line_group) return { key: "g:" + norm(o.line_group), title: o.line_group, link: "" };
+  const o = ownerOf(v), link = okLink(o.line_link);
+  if (o.line_group) return { key: "g:" + norm(o.line_group), title: o.line_group, link };
+  if (link) return { key: "l:" + link, title: vName(v), link };
   return { key: "v:" + v.villa_id, title: vName(v), link: "" };
 }
 // One owner's message: same pattern as the day notice, but each platform is written once with its villas under it.
