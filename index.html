@@ -556,6 +556,17 @@ h1{font-weight:800;letter-spacing:-.02em}
 .arr .dt b{font-size:16px;font-weight:800;display:block} .arr .dt span{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase}
 .arr .nm{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arr .mt{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* notice page: message | the day's bookings */
+.ncols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.ncols{grid-template-columns:minmax(0,1fr)}}
+.ncols .panel{padding:18px;gap:14px}
+.ncols h3{font-size:16px;font-weight:700}
+.nsum{display:inline-flex;gap:6px}
+.nlist .it{flex-wrap:wrap;gap:8px;padding:10px 12px;border:0;border-radius:12px;background:var(--surface-2)}
+.nlist .it .btn.line{height:30px}
+/* nav labels: full names on wide screens, short ones in the phone's bottom bar */
+.nav .sh{display:none}
+@media (max-width:900px){.nav .lg{display:none}.nav .sh{display:inline}.nav a{font-size:11px;padding:6px 2px}}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -570,9 +581,11 @@ main .wrap{padding-bottom:96px}
 <aside class="sidebar">
   <div class="brand"><i aria-hidden="true">VB</i>Villa Board</div>
   <nav class="nav" aria-label="Modules">
-    <a href="#villas" data-nav="villas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Villa Management</a>
+    <a href="#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</a>
+    <a href="#villas" data-nav="villas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lg">Villa Management</span><span class="sh">Villas</span></a>
     <a href="#bookings" data-nav="bookings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>Booking</a>
     <a href="#calendar" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
+    <a href="#notify" data-nav="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lg">แจ้ง Check-in/out</span><span class="sh">แจ้ง IN/OUT</span></a>
   </nav>
   <div class="sidefoot">
     <span class="sync" id="sync"></span>
@@ -1132,7 +1145,7 @@ function parseRoute(){
   const h = location.hash.replace(/^#/, "");
   const m = h.match(/^villa-([A-Za-z0-9_-]+)$/);
   if (m) return { name:"villa", id:m[1] };
-  if (h === "bookings" || h === "calendar") return { name:h, id:null };
+  if (h === "bookings" || h === "calendar" || h === "dashboard" || h === "notify") return { name:h, id:null };
   return { name:"villas", id:null };
 }
 function go(hash){ if (location.hash === "#" + hash) onRoute(); else location.hash = hash; }
@@ -1158,6 +1171,8 @@ function renderPage(){
   if (r.name === "villas") renderVillaList();
   else if (r.name === "villa") renderDetail(r.id);
   else if (r.name === "bookings") renderBookings();
+  else if (r.name === "dashboard") renderDashboard();
+  else if (r.name === "notify") renderNotifyPage();
   else renderCalendarPage();
 }
 
@@ -1630,26 +1645,13 @@ function renderBookings(){
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
       <div class="phead"><div><h1>Booking</h1><p>Check-ins and check-outs from the Google Sheet's Reservation tab, linked to villas by Villa ID.</p></div>
         <button class="btn" type="button" data-act="ntoday">${lineIcon} แจ้ง Check-in / Check-out วันนี้</button></div>
-      <div class="dash">
-        <section aria-labelledby="dh1"><h2 id="dh1">Today <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
-        <section class="chartbox" aria-labelledby="dh2"><h2 id="dh2">Bookings per day <small>next 14 days · tap a day to list it</small></h2>
-          <div class="bars" id="bchart" role="list"></div>
-          <div class="bkey"><span><i style="background:var(--in)"></i>Check-in</span><span><i style="background:var(--out)"></i>Check-out</span><span><i style="background:var(--stay)"></i>Staying</span></div></section>
-        <section aria-labelledby="dh3"><h2 id="dh3">Next arrivals</h2><ul class="arr" id="barr"></ul></section>
-      </div>${bookingToolbar(true)}<div id="blist"></div></div>`;
+      ${bookingToolbar(true)}<div id="blist"></div></div>`;
     wireBookingToolbar(drawBookings);
   }
   drawBookings();
 }
 function drawBookings(){
   if (!$("#blist")) return;
-  const s = todayStats();
-  $("#bstats").innerHTML = `
-    <button class="stat g" type="button" data-rng="today"><span>Check-ins today</span><b class="num">${s.cin}</b><small>${esc(fmtD(today()))}</small></button>
-    <button class="stat m" type="button" data-rng="today"><span>Check-outs today</span><b class="num">${s.cout}</b><small>turnovers to clean</small></button>
-    <button class="stat o" type="button" data-rng="today"><span>Staying tonight</span><b class="num">${s.stay}</b><small>occupied villas</small></button>
-    <button class="stat" type="button" data-unl="1"><span>Not linked</span><b class="num">${s.unl}</b><small>bookings without a Villa ID</small></button>`;
-  drawDash();
   const list = S.res.filter(b => bookingPass(b));
   const dr = $("#dres");
   if (dr) {
@@ -1662,14 +1664,39 @@ function drawBookings(){
   }
   renderBookingList($("#blist"), list);
 }
-// Booking dashboard: bookings-per-day bar chart (next 14 days) and the next arrivals. Uses the search,
-// platform and status filters, but not the date range, so it always looks ahead from today.
+/* ===== Dashboard page: today's numbers | bookings per day (next 14 days) | next arrivals ===== */
+function renderDashboard(){
+  const el = $("#page");
+  if (S.mounted !== "dashboard") {
+    S.mounted = "dashboard";
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
+      <div class="phead"><div><h1>Dashboard</h1><p>Today at a glance, the next two weeks of check-ins, check-outs and stays, and who arrives next.</p></div>
+        <a class="btn" href="#notify">${lineIcon} แจ้ง Check-in / Check-out วันนี้</a>
+        <a class="btn" href="#bookings">${ICON.search} ดูการจองทั้งหมด</a></div>
+      <div class="dash">
+        <section aria-labelledby="dh1"><h2 id="dh1">Today <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
+        <section class="chartbox" aria-labelledby="dh2"><h2 id="dh2">Bookings per day <small>next 14 days · tap a day to list it</small></h2>
+          <div class="bars" id="bchart" role="list"></div>
+          <div class="bkey"><span><i style="background:var(--in)"></i>Check-in</span><span><i style="background:var(--out)"></i>Check-out</span><span><i style="background:var(--stay)"></i>Staying</span></div></section>
+        <section aria-labelledby="dh3"><h2 id="dh3">Next arrivals</h2><ul class="arr" id="barr"></ul></section>
+      </div></div>`;
+  }
+  if (!S.resReady) { $("#bchart").innerHTML = `<div class="muted" style="align-self:center">Loading bookings…</div>`; return; }
+  const s = todayStats();
+  $("#bstats").innerHTML = `
+    <button class="stat g" type="button" data-rng="today"><span>Check-ins today</span><b class="num">${s.cin}</b><small>${esc(fmtD(today()))}</small></button>
+    <button class="stat m" type="button" data-rng="today"><span>Check-outs today</span><b class="num">${s.cout}</b><small>turnovers to clean</small></button>
+    <button class="stat o" type="button" data-rng="today"><span>Staying tonight</span><b class="num">${s.stay}</b><small>occupied villas</small></button>
+    <button class="stat" type="button" data-unl="1"><span>Not linked</span><b class="num">${s.unl}</b><small>bookings without a Villa ID</small></button>`;
+  drawDash();
+}
+// Dashboard chart and arrivals: every non-cancelled booking, looking ahead from today.
 const FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.6 5.3-3 7.4C7.6 11.5 7 13 7 14.6 7 18.1 9.2 21 12 21s5-2.9 5-6.4c0-2.1-1-3.8-2.2-5.1.1 1.6-.5 2.7-1.5 3.3.4-3.6-.5-7.8-1.3-10.8Z"/></svg>`;
 function drawDash(){
   const ch = $("#bchart"); if (!ch) return;
   const t = today();
   $("#dtoday").textContent = fmtDY(t);
-  const src = S.res.filter(b => b.cin && !isCancelled(b) && bookingPass(b, true));
+  const src = S.res.filter(b => b.cin && !isCancelled(b));
   const days = Array.from({ length:14 }, (_, i) => {
     const d = addDays(t, i), n = { in:0, out:0, stay:0 };
     src.forEach(b => { const s = stateOf(b, d); if (s) n[s]++; });
@@ -2255,6 +2282,44 @@ function openDayNotice(d, focusKey, kind){
         : (done ? `<span class="done ${k}">✓ ${k === "in" ? "ส่งอินแล้ว" : "ส่งเอาท์แล้ว"}</span>` : "")}
     </div>`;
   };
+  // On the notice page, the day's notice is the page itself; from a booking's button it opens as a pop-up.
+  const inPage = !focusKey && S.route.name === "notify";
+  if (inPage) {
+    S.nDay = d;
+    const dateCtl = `<div class="qa" style="align-items:center"><label for="ndate" class="muted" style="font-size:13px">Date</label>
+      <input class="inp" id="ndate" type="date" value="${isoDate(d)}" style="max-width:200px">
+      <button class="btn sm" type="button" data-act="nday" data-delta="-1" aria-label="Previous day">‹</button>
+      <button class="btn sm" type="button" data-act="nday" data-delta="0">Today</button>
+      <button class="btn sm" type="button" data-act="nday" data-delta="1" aria-label="Next day">›</button></div>`;
+    const prow = (b, k) => {
+      const v = b.villaId && S.vmap.get(b.villaId);
+      return row(b, k).replace(/<\/div>\s*$/, `${v ? villaLineBtn(v, "sm") : ""}</div>`);
+    };
+    $("#page").innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
+      <div class="phead"><div><h1>แจ้ง Check-in / Check-out</h1><p>ข้อความแจ้งของวันที่เลือก รวมทุกการจองที่เช็คอินและเช็คเอาท์ แก้ข้อความได้ก่อนคัดลอกไปส่งใน LINE</p></div></div>
+      <div class="ncols">
+        <section class="panel">
+          <h3 style="justify-content:space-between">${esc(sameDay(d, today()) ? "วันนี้ · " + dLong(d) : dLong(d))}
+            <span class="nsum"><span class="pill in">IN ${ins.length}</span><span class="pill out">OUT ${outs.length}</span></span></h3>
+          ${dateCtl}
+          <div class="f"><label for="nmsg">Message (edit before sending)</label><textarea class="inp msg" id="nmsg" style="min-height:320px">${esc(dayNoticeText(d))}</textarea></div>
+          <div class="qa">
+            <button class="btn primary" type="button" data-act="ncopy">${ICON.copy} Copy message</button>
+            <a class="btn line" href="${LINE_HOME}" target="_blank" rel="noopener" data-copymsg="1">${lineIcon} Copy &amp; open LINE</a>
+          </div>
+          <div id="nErr" class="banner err" hidden></div>
+        </section>
+        <section class="panel">
+          <h3>${sameDay(d, today()) ? "การจองของวันนี้" : "การจองของวันที่เลือก"} <span class="muted" style="font-weight:500;font-size:13px">${ins.length + outs.length} รายการ</span></h3>
+          ${ins.length || outs.length ? `<div class="mini nlist">${ins.map(b => prow(b, "in")).join("")}${outs.map(b => prow(b, "out")).join("")}</div>
+            <p class="muted" style="margin:0;font-size:12.5px">${canMark ? "กด Mark แล้วข้อความจะเติม “> ส่งอินแล้ว” หรือ “> ส่งเอาท์แล้ว” ให้ · " : ""}Open LINE เปิดกลุ่มของวิลล่านั้น</p>`
+            : `<div class="empty">ไม่มีเช็คอินหรือเช็คเอาท์ในวันนี้ · NO Have</div>`}
+        </section>
+      </div></div>`;
+    const nd = $("#ndate");
+    if (nd) nd.addEventListener("change", e => { const x = parseDate(e.target.value); if (x) openDayNotice(x); });
+    return;
+  }
   openModal(`
     <header><h2>${fb ? `แจ้ง ${ins.length && outs.length ? "Check-in / Check-out" : kind === "out" ? "Check-out" : "Check-in"} · ${esc(name(fb))}${fv ? ` <span class="mono muted">${esc(fv.villa_id)}</span>` : ""}` : `แจ้ง Check-in / Check-out ${sameDay(d, today()) ? "วันนี้" : esc(dLong(d))}`}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
     <div class="mb">
@@ -2282,6 +2347,12 @@ function openDayNotice(d, focusKey, kind){
   const nd = $("#ndate");
   if (nd) nd.addEventListener("change", e => { const x = parseDate(e.target.value); if (x) openDayNotice(x); });
 }
+function renderNotifyPage(){
+  S.mounted = "notify";
+  if (!S.resReady) { $("#page").innerHTML = `<div class="empty">Loading bookings…</div>`; return; }
+  if ($("#modalRoot").innerHTML) return; // a booking's notice pop-up is open over this page
+  openDayNotice(S.nDay || today());
+}
 async function markStay(key, kind, undo){
   const b = S.res.find(x => x.key === key), field = kind === "in" ? "checked_in_at" : "checked_out_at";
   const cur = { ...(S.stay[key] || {}) };
@@ -2292,7 +2363,7 @@ async function markStay(key, kind, undo){
     S.stay[key] = cur;
     toast(undo ? "Mark cleared" : (kind === "in" ? "Marked ส่งอินแล้ว" : "Marked ส่งเอาท์แล้ว"));
     if (S._nDay && $("#nmsg")) openDayNotice(S._nDay, S._nKey, S._nKind); // refresh the message with the new mark
-    render();
+    if (S.route.name !== "notify") render();
   } catch (e) { const el = $("#nErr"); if (el) { el.textContent = writeErr(e); el.hidden = false; } }
 }
 
@@ -2316,6 +2387,7 @@ document.addEventListener("click", e => {
     // chart bar: list that day's check-ins, check-outs and stays below
     S.rng = "custom"; S.bDateBy = "stay"; S.bFrom = S.bTo = ds.bday;
     if ($("#rng")) { $("#rng").value = "custom"; $("#bDateBy").value = "stay"; $("#bFrom").value = ds.bday; $("#bTo").value = ds.bday; }
+    if (S.route.name !== "bookings") { go("bookings"); setTimeout(() => { updateFilterCounts(); const l = $("#blist"); if (l) l.scrollIntoView({ block:"start" }); }, 60); return; }
     drawBookings(); updateFilterCounts();
     const l = $("#blist"); if (l) l.scrollIntoView({ block:"start", behavior:"smooth" });
     return;
@@ -2332,8 +2404,9 @@ document.addEventListener("click", e => {
   if (ds.link) { openLinkPicker(ds.link); return; }
   if (ds.bedit) { openBookingForm(ds.bedit); return; }
   if (ds.pick) { saveLink(ds.key, ds.pick); return; }
-  if (ds.rng) { S.rng = ds.rng; S.bFrom = S.bTo = ""; ls.set("rng", S.rng); if ($("#rng")) { $("#rng").value = S.rng; $("#bFrom").value = ""; $("#bTo").value = ""; } drawBookings(); return; }
-  if (ds.unl) { S.bStatus = S.bStatus === "unlinked" ? "" : "unlinked"; S.rng = "all"; $("#bStatus").value = S.bStatus; $("#rng").value = "all"; drawBookings(); return; }
+  // dashboard stat cards open the Booking page with the matching filter
+  if (ds.rng) { S.rng = ds.rng; S.bFrom = S.bTo = ""; ls.set("rng", S.rng); if ($("#rng")) { $("#rng").value = S.rng; $("#bFrom").value = ""; $("#bTo").value = ""; } if (S.route.name !== "bookings") go("bookings"); else drawBookings(); return; }
+  if (ds.unl) { S.bStatus = "unlinked"; S.rng = "all"; if ($("#bStatus")) { $("#bStatus").value = S.bStatus; $("#rng").value = "all"; } if (S.route.name !== "bookings") go("bookings"); else drawBookings(); return; }
   if (ds.cal !== undefined) {
     const n = +ds.cal, key = ds.scope === "hist" ? "hCal" : "calMonth", sel = ds.scope === "hist" ? "hSel" : "selDay";
     const cur = S[key] || startOfMonth(today());
@@ -2358,7 +2431,7 @@ document.addEventListener("click", e => {
     case "ftoggle": { const tb = t.closest(".toolbar"); const open = tb.classList.toggle("open"); t.setAttribute("aria-expanded", String(open)); break; }
     case "bsave": saveBooking(); break;
     case "ncopy": copyText($("#nmsg").value, "Message copied"); break;
-    case "nday": { const n = +ds.delta; openDayNotice(n === 0 ? today() : addDays(S._nDay || today(), n), S._nKey, S._nKind); break; }
+    case "nday": { const n = +ds.delta, inModal = !!$("#modalRoot").innerHTML; openDayNotice(n === 0 ? today() : addDays(S._nDay || today(), n), inModal ? S._nKey : null, inModal ? S._nKind : null); break; }
     case "nmark": markStay(ds.key, ds.kind, !!ds.undo); break;
     case "sync": syncFromSheet(); break;
     case "dosync": doSync(); break;
