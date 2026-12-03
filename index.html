@@ -580,7 +580,9 @@ function mapSheetRows(rows){
   (rows || []).slice(1).forEach((r, i) => {
     const c = k => k < 0 ? "" : String((r && r[k]) ?? "").trim();
     const names = { airbnb:c(C.airbnb), booking:c(C.booking), trip:c(C.trip), agoda:c(C.agoda) };
-    const group = c(C.group), note = c(C.note), line = asLink(c(C.line)), short = c(C.short), ownerName = c(C.owner);
+    // LINE group link: the "LINE Link" column, or a link typed into the "Owner" column (the team keeps group links there too)
+    const ownerCell = c(C.owner);
+    const group = c(C.group), note = c(C.note), line = asLink(c(C.line)) || asLink(ownerCell), short = c(C.short), ownerName = asLink(ownerCell) ? "" : ownerCell;
     if (!names.airbnb && !names.booking && !names.trip && !names.agoda && !short) return;
     const key = [names.airbnb, names.booking, names.trip, names.agoda, short].map(nz).join("|");
     if (seen.has(key)) return; seen.add(key);
@@ -982,6 +984,33 @@ function updateFilterCounts(){
     c.textContent = n; c.hidden = !n;
   });
 }
+// The Google Sheet is where the team keeps each villa's LINE group link. On claude.ai villas live in the shared
+// database, so find the same villa in the sheet (by its sheet key, then by its OTA listing names) and use the sheet's link.
+let _lineIdx = null, _lineSrc = null;
+function sheetLineIndex(){
+  if (!S.sheetVillaRows) return null;
+  if (_lineSrc === S.sheetVillaRows) return _lineIdx;
+  const m = new Map();
+  mapSheetRows(S.sheetVillaRows).forEach(sv => {
+    if (!sv.owner.line_link) return;
+    (sv.source.keys || [sv.source.key]).forEach(k => { if (k && !m.has("k:" + k)) m.set("k:" + k, sv); });
+    sv.listings.forEach(l => { const n = norm(l.property_name); if (n && !m.has("n:" + n)) m.set("n:" + n, sv); });
+  });
+  _lineSrc = S.sheetVillaRows; _lineIdx = m; return m;
+}
+function sheetVillaFor(v){
+  const m = v && sheetLineIndex(); if (!m) return null;
+  for (const k of (v.source && (v.source.keys || [v.source.key])) || []) { const s = m.get("k:" + k); if (s) return s; }
+  for (const l of v.listings || []) { const s = m.get("n:" + norm(l.property_name)); if (s) return s; }
+  return null;
+}
+const okLink = s => /^https?:\/\//i.test(String(s || "").trim()) ? String(s).trim() : "";
+// Owner contact with the LINE link resolved: the sheet's link first, then the one saved in Edit Villa.
+function ownerOf(v){
+  const o = (v && v.owner) || {}, sv = sheetVillaFor(v);
+  return { ...o, line_link: okLink(sv && sv.owner.line_link) || okLink(o.line_link), line_group: o.line_group || (sv && sv.owner.line_group) || "" };
+}
+function villaLineBtn(v, cls = ""){ const o = ownerOf(v); return lineBtn(o.line_link, o.line_group, cls); }
 function lineBtn(link, group, cls = ""){
   link = /^https?:\/\//i.test(String(link || "").trim()) ? String(link).trim() : "";
   if (link) return `<a class="btn line ${cls}" href="${esc(link)}" target="_blank" rel="noopener">${lineIcon} Open LINE</a>`;
@@ -1233,14 +1262,14 @@ function renderDetail(id){
       <div class="stack">
         <section class="panel"><h3>Current Occupancy</h3><div class="pbs" style="align-items:center;gap:8px">${occTxt}</div></section>
         <section class="panel"><h3>Upcoming Reservations <span class="r muted" style="font-weight:500;font-size:12.5px">${upcoming.length}</span></h3>${bookingMini(upcoming.slice(0, 6), "No upcoming reservations.")}</section>
-        ${contactCard("Owner", v.owner, "owner", false)}
+        ${contactCard("Owner", ownerOf(v), "owner", false)}
         ${contactCard("Housekeeper", v.housekeeper, "housekeeper", false)}
       </div></div>`;
   } else if (S.tab === "listings") {
     body = `<section class="panel"><h3>Platform Listings ${S.can.write ? `<button class="btn sm r" type="button" data-edit="${esc(id)}" data-focus="listings">${ICON.edit} Edit listings</button>` : ""}</h3>
       <p class="muted" style="margin:0;font-size:13px">The internal name <b>${esc(vName(v))}</b> is the reference used across Villa Board. Platform names can differ.</p>${listingsTable(v)}</section>`;
   } else if (S.tab === "owner") {
-    body = `<div class="cols"><div class="stack">${contactCard("Owner Information", v.owner, "owner", true)}</div><div class="stack">${contactCard("Housekeeper", v.housekeeper, "housekeeper", false)}</div></div>`;
+    body = `<div class="cols"><div class="stack">${contactCard("Owner Information", ownerOf(v), "owner", true)}</div><div class="stack">${contactCard("Housekeeper", v.housekeeper, "housekeeper", false)}</div></div>`;
   } else if (S.tab === "hk") {
     body = `<div class="cols"><div class="stack">${contactCard("Housekeeper Information", v.housekeeper, "housekeeper", true)}</div>
       <div class="stack"><section class="panel"><h3>Cleaning Schedule</h3>${kv([["Schedule", v.ops && v.ops.cleaning_schedule], ["Check-out time", v.ops && v.ops.checkout_time], ["Check-in time", v.ops && v.ops.checkin_time]])}</section>
@@ -1277,7 +1306,7 @@ function renderDetail(id){
           ${v.villa_name && v.villa_name !== vName(v) ? `<div class="muted" style="font-size:13px">Listed as “${esc(v.villa_name)}”</div>` : ""}
         </div>
         <div class="qa">
-          ${lineBtn(v.owner && v.owner.line_link, v.owner && v.owner.line_group)}
+          ${villaLineBtn(v)}
           ${S.can.write ? `<button class="btn primary" type="button" data-edit="${esc(id)}">${ICON.edit} Edit Villa</button>` : ""}
         </div>
       </div>
@@ -1325,7 +1354,7 @@ function bookingRow(b, d, opt = {}){
       <div class="pbs" style="justify-content:flex-end">${b.pending ? `<span class="pill neutral" title="Saved to the sheet; waiting for the sheet to return it">New · syncing</span>` : ""}${tag2}${statusPill(b.status)}</div>
       ${b.amount ? `<span class="amt num">${fmtAmt(b.amount)}</span>` : ""}
     </div>
-    <div class="acts2">${notifyBtns(b)}<span class="sp"></span>${linkBtn}${v ? lineBtn(v.owner && v.owner.line_link, v.owner && v.owner.line_group, "sm") : ""}</div>
+    <div class="acts2">${notifyBtns(b)}<span class="sp"></span>${linkBtn}${v ? villaLineBtn(v, "sm") : ""}</div>
   </div>`;
 }
 function renderBookingList(el, list, opt = {}){
@@ -1383,7 +1412,7 @@ function moveSections(list, from, to, kinds, opt = {}){
         <div class="meta"><span class="gi">${ICON.user}${esc(b.guest || "—")}</span>${b.guests ? `<span class="gi">${ICON.users}${esc(b.guests)}</span>` : ""}${platBadge(b.platform)}</div>
         <div class="dts num"><span class="pill in">IN</span> ${esc(fmtD(b.cin))} <span class="pill out">OUT</span> ${esc(fmtD(b.cout))}${b.nights != null ? ` <span class="muted">· ${b.nights} night${b.nights === 1 ? "" : "s"}</span>` : ""}</div>
         <div class="meta">${statusPill(b.status)}${b.amount ? `<b class="amt num">${fmtAmt(b.amount)}</b>` : ""}${b.bid ? `<span class="mono">#${esc(b.bid)}</span>` : ""}</div>
-        <div class="acts2">${notifyBtns(b)}${edit}${v ? lineBtn(v.owner && v.owner.line_link, v.owner && v.owner.line_group, "sm") : ""}</div>
+        <div class="acts2">${notifyBtns(b)}${edit}${v ? villaLineBtn(v, "sm") : ""}</div>
       </div>`;
     };
     return `<div class="mcols">${kinds.map(k => { const m = meta[k], items = sec[k];
@@ -2062,7 +2091,7 @@ function openDayNotice(d, focusKey, kind){
   S._nDay = d; S._nKey = focusKey || null; S._nKind = kind || null;
   const fb = focusKey && S.res.find(x => x.key === focusKey);
   const fv = fb && fb.villaId && S.vmap.get(fb.villaId);
-  const o = (fv && fv.owner) || {}, h = (fv && fv.housekeeper) || {};
+  const o = fv ? ownerOf(fv) : {}, h = (fv && fv.housekeeper) || {};
   const { ins, outs, name } = dayMoves(d, focusKey);
   const canMark = db && S.can.write;
   const row = (b, k) => {
