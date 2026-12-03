@@ -779,7 +779,7 @@ function mapSheetRows(rows){
     v.bedrooms = br ? +br[1] : null; v.rooms = v.bedrooms; v.bathrooms = ba ? +ba[1] : null;
     v.max_guests = pg ? +pg[1] : null;
     v.notes = note;
-    v.owner.line_group = group; v.owner.line_link = line; v.owner.name = ownerName;
+    v.owner.line_group = group; v.owner.line_link = line; v.owner.name = ownerName; v.short_name = short;
     [["airbnb","Airbnb"],["booking","Booking.com"],["agoda","Agoda"],["trip","Trip.com"]].forEach(([k, label]) => {
       if (names[k]) v.listings.push({ platform:label, property_name:names[k], listing_id:"", listing_url:"", status:"Listed", notes:"" });
     });
@@ -1002,25 +1002,35 @@ function buildBookings(rRows){
   res.sort((a,b) => (a.cin || 0) - (b.cin || 0));
   S.res = res;
 }
+// Match each booking to a villa by the name in the sheet. When one name belongs to several rooms
+// (Booking.com lists all Mama's rooms as "Mama's Cozy Studio - Patong Beach"), the room is unknown:
+// the booking keeps the candidates (b.cands) instead of being pinned to the first room.
 function resolveBookings(){
   const byPlat = new Map(), byAny = new Map();
+  const add = (m, k, id) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(id); };
   S.villas.forEach(v => {
     (v.listings || []).forEach(l => {
       const k = norm(l.property_name); if (!k) return;
-      const pk = platKey(l.platform);
-      if (!byPlat.has(pk + "|" + k)) byPlat.set(pk + "|" + k, v.villa_id);
-      if (!byAny.has(k)) byAny.set(k, v.villa_id);
+      add(byPlat, platKey(l.platform) + "|" + k, v.villa_id);
+      add(byAny, k, v.villa_id);
     });
-    [v.villa_name, v.internal_name].forEach(n => { const k = norm(n); if (k && !byAny.has(k)) byAny.set(k, v.villa_id); });
+    [v.villa_name, v.internal_name, v.short_name].forEach(n => { const k = norm(n); if (k) add(byAny, k, v.villa_id); });
   });
   S.res.forEach(b => {
+    b.cands = null;
     const link = S.links[b.key];
     if (link && S.vmap.has(link.villa_id)) { b.villaId = link.villa_id; b.linkHow = "manual"; return; }
     const k = norm(b.sheetVilla);
-    const id = byPlat.get(b.pkey + "|" + k) || byAny.get(k) || null;
-    b.villaId = id; b.linkHow = id ? "name" : "";
+    const set = byPlat.get(b.pkey + "|" + k) || byAny.get(k);
+    if (set && set.size === 1) { b.villaId = [...set][0]; b.linkHow = "name"; return; }
+    b.villaId = null; b.linkHow = "";
+    if (set && set.size > 1) { b.cands = [...set]; b.linkHow = "ambiguous"; }
   });
 }
+// Name shown for a booking's villa; a booking whose room is unknown says so.
+const bVillaName = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.cands ? (b.sheetVilla || "") + " (ยังไม่ระบุห้อง)" : (b.sheetVilla || "Not linked")); };
+// For LINE and owner grouping: the booking's villa, or one of its candidate rooms when they all share an owner.
+const bOwnerVilla = b => { const v = b.villaId && S.vmap.get(b.villaId); if (v) return v; return b.cands ? S.vmap.get(b.cands[0]) : null; };
 const isCancelled = b => /cancel|ยกเลิก/i.test(b.status || "");
 const villaRes = id => S.res.filter(b => b.villaId === id);
 function occupied(id){ const t = today(); return villaRes(id).some(b => !isCancelled(b) && b.cin && b.cout && b.cin <= t && t < b.cout); }
@@ -1127,7 +1137,9 @@ const stBadge = s => `<span class="badge st-${esc(s || "inactive")}">${esc(ST_LA
 const platBadge = p => { const k = platKey(p) || "other"; return `<span class="pb ${k}">${esc(PLAT_LABEL[k] || p)}</span>`; };
 function villaPlats(v){ return [...new Set((v.listings || []).map(l => platKey(l.platform) || "other"))]; }
 const platBadges = v => { const ks = villaPlats(v); return ks.length ? `<div class="pbs">${ks.map(k => `<span class="pb ${k}">${esc(PLAT_LABEL[k])}</span>`).join("")}</div>` : `<span class="muted">—</span>`; };
-const vName = v => v ? (v.internal_name || v.villa_name || v.villa_id) : "";
+// Display name: the sheet's "Short Name" when the team set one (keeps look-alike rooms apart, e.g. "2A Mama"),
+// else the villa's saved name.
+const vName = v => { if (!v) return ""; const sv = sheetVillaFor(v); return (sv && sv.short_name) || v.internal_name || v.villa_name || v.villa_id; };
 const initials = n => (String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("") || "?").toUpperCase();
 const lineIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8.1-6C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>`;
 const ICON = {
@@ -1165,7 +1177,7 @@ function sheetLineIndex(){
   if (_lineSrc === S.sheetVillaRows) return _lineIdx;
   const m = new Map();
   mapSheetRows(S.sheetVillaRows).forEach(sv => {
-    if (!sv.owner.line_link && !sv.owner.line_group) return;
+    if (!sv.owner.line_link && !sv.owner.line_group && !sv.short_name) return;
     (sv.source.keys || [sv.source.key]).forEach(k => { if (k && !m.has("k:" + k)) m.set("k:" + k, sv); });
     sv.listings.forEach(l => { const n = norm(l.property_name); if (n && !m.has("n:" + n)) m.set("n:" + n, sv); });
   });
@@ -1529,7 +1541,8 @@ function bookingRow(b, d, opt = {}){
   const st = d ? stateOf(b, d) : "";
   const tag = st === "in" ? `<span class="pill in">Check-in</span>` : st === "out" ? `<span class="pill out">Check-out</span>` : st === "stay" ? `<span class="pill stay">Staying</span>` : "";
   const v = b.villaId && S.vmap.get(b.villaId);
-  const name = v ? `${ICON.home}<a href="#villa-${esc(v.villa_id)}">${hl(vName(v), S.bq)}</a> <span class="mono muted">${esc(v.villa_id)}</span>` : `${ICON.home}<span class="unl">Not linked to a villa</span>`;
+  const name = v ? `${ICON.home}<a href="#villa-${esc(v.villa_id)}">${hl(vName(v), S.bq)}</a> <span class="mono muted">${esc(v.villa_id)}</span>` : b.cands ? `${ICON.home}<b>${hl(b.sheetVilla || "", S.bq)}</b> <span class="unl">· ยังไม่ระบุห้อง (${b.cands.length} ห้องใช้ชื่อนี้) · กด Edit เพื่อเลือกห้อง</span>`
+    : `${ICON.home}<span class="unl">Not linked to a villa</span>`;
   const tag2 = opt.tag || tag;
   const linkBtn = b.pending ? "" : `<button class="btn sm" type="button" data-bedit="${esc(b.key)}" title="Edit or add details to this booking">${ICON.edit} Edit</button>`;
   return `<div class="bk ${S.flash === b.key ? "flash" : ""}" data-bkey="${esc(b.key)}">
@@ -1549,7 +1562,7 @@ function bookingRow(b, d, opt = {}){
       <div class="pbs" style="justify-content:flex-end">${b.pending ? `<span class="pill neutral" title="Saved to the sheet; waiting for the sheet to return it">New · syncing</span>` : ""}${tag2}${statusPill(b.status)}</div>
       ${b.amount ? `<span class="amt num">${fmtAmt(b.amount)}</span>` : ""}
     </div>
-    <div class="acts2">${notifyBtns(b)}<span class="sp"></span>${linkBtn}${v ? villaLineBtn(v, "sm") : ""}</div>
+    <div class="acts2">${notifyBtns(b)}<span class="sp"></span>${linkBtn}${bOwnerVilla(b) ? villaLineBtn(bOwnerVilla(b), "sm") : ""}</div>
   </div>`;
 }
 function renderBookingList(el, list, opt = {}){
@@ -1583,7 +1596,7 @@ function dateWindow(){
 function moveSections(list, from, to, kinds, opt = {}){
   const inR = d => !!d && (!from || d >= from) && (!to || d <= to);
   const oneDay = from && to && sameDay(from, to);
-  const byName = (a, z) => { const n = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.sheetVilla || ""); }; return n(a).localeCompare(n(z)); };
+  const byName = (a, z) => { const n = bVillaName; return n(a).localeCompare(n(z)); };
   const sec = {
     in:   list.filter(b => inR(b.cin)).sort((a, z) => a.cin - z.cin || byName(a, z)),
     out:  list.filter(b => b.cout && inR(b.cout)).sort((a, z) => a.cout - z.cout || byName(a, z)),
@@ -1787,7 +1800,7 @@ function drawDash(){
   // Live tracking: today's check-outs then check-ins, each with a pulsing status badge; or the next arrivals.
   const tab = S.dashTab || "live";
   document.querySelectorAll("[data-dtab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dtab === tab)));
-  const vn = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.sheetVilla || "Not linked"); };
+  const vn = bVillaName;
   const moves = src.filter(b => b.cout && sameDay(b.cout, t)).map(b => ({ b, k:"out" }))
     .concat(src.filter(b => sameDay(b.cin, t)).map(b => ({ b, k:"in" })))
     .sort((a, z) => (a.k === z.k ? 0 : a.k === "out" ? -1 : 1) || vn(a.b).localeCompare(vn(z.b)));
@@ -1822,7 +1835,7 @@ const BAR_PLAT = { airbnb:"Airbnb", booking:"Booking", agoda:"Agoda", trip:"Trip
 function openDayPop(d, scope){
   const src = scope === "hist" ? villaRes(S.route.id) : S.res.filter(b => bookingPass(b, true));
   const items = src.filter(b => b.cin && !isCancelled(b) && stateOf(b, d));
-  const byName = (a, z) => { const n = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.sheetVilla || ""); }; return n(a).localeCompare(n(z)); };
+  const byName = (a, z) => { const n = bVillaName; return n(a).localeCompare(n(z)); };
   const grp = k => items.filter(b => stateOf(b, d) === k).sort(byName);
   const G = [["in","IN","Check-in"],["out","OUT","Check-out"],["stay","STAY","Staying"]];
   const li = b => {
@@ -1844,7 +1857,7 @@ function renderCal(el, list, o){
   if (!S.resReady) { el.innerHTML = `<div class="empty">Loading bookings…</div>`; return; }
   const m = o.month, t = today(), first = new Date(m.getFullYear(), m.getMonth(), 1), start = addDays(first, -first.getDay());
   const live = list.filter(b => b.cin);
-  const label = b => { const v = b.villaId && S.vmap.get(b.villaId); return o.inVilla ? (b.guest || b.platform) : (v ? vName(v) : b.sheetVilla); };
+  const label = b => o.inVilla ? (b.guest || b.platform) : bVillaName(b);
   let weeks = "";
   for (let w = 0; w < 6; w++) {
     const ws = addDays(start, w * 7), we = addDays(ws, 6);
@@ -2229,7 +2242,10 @@ async function saveBooking(){
   const pk = platKey(d.platform);
   const listing = (v.listings || []).find(l => platKey(l.platform) === pk && l.property_name);
   // keep the sheet's original villa name when neither the villa nor the platform changed
-  const sheetVilla = eb && eb.sheetVilla && eb.villaId === v.villa_id && eb.platform === d.platform ? eb.sheetVilla : (listing ? listing.property_name : vName(v));
+  // a listing name several rooms share (e.g. one Booking.com name for all Mama's rooms) would lose the room,
+  // so in that case the sheet gets the room's own name ("2A Mama")
+  const shared = listing && S.villas.some(o => o.villa_id !== v.villa_id && (o.listings || []).some(l => platKey(l.platform) === pk && norm(l.property_name) === norm(listing.property_name)));
+  const sheetVilla = eb && eb.sheetVilla && eb.villaId === v.villa_id && eb.platform === d.platform ? eb.sheetVilla : (listing && !shared ? listing.property_name : vName(v));
   const bid = d.bid || (eb && eb.bid) || ("VB" + isoDate(today()).replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
   const row = [d.platform, sheetVilla, d.booked, d.cin, d.cout, d.amount ? Number(d.amount) : "", d.guest, d.guests ? Number(d.guests) : "", bid, d.status, d.note];
   const err = $("#bErr"); err.hidden = true;
@@ -2330,7 +2346,7 @@ function dayMoves(d, onlyKey){
   const fb = onlyKey && S.res.find(x => x.key === onlyKey);
   const mine = b => b.key === onlyKey || (fb && fb.villaId && b.villaId === fb.villaId && (sameDay(b.cin, d) || (b.cout && sameDay(b.cout, d))));
   const live = S.res.filter(b => !isCancelled(b) && b.cin && (!onlyKey || mine(b)));
-  const name = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : b.sheetVilla; };
+  const name = bVillaName;
   const order = (a, z) => (a.pkey || "").localeCompare(z.pkey || "") || name(a).localeCompare(name(z));
   return { ins: live.filter(b => sameDay(b.cin, d)).sort(order), outs: live.filter(b => b.cout && sameDay(b.cout, d)).sort(order), name };
 }
@@ -2354,6 +2370,11 @@ function dayNoticeText(d, onlyKey){
 // Owner = the villa's LINE group name (the Linegroup column), else its group link. Villas with neither stand alone.
 // The name comes first: two groups typed with the same link by mistake still get separate cards.
 function ownerKeyOf(b){
+  if (!b.villaId && b.cands) {
+    // room unknown: still goes to the owner if every candidate room has the same owner
+    const ks = b.cands.map(id => ownerKeyOf({ villaId:id }));
+    if (ks.every(k => k.key === ks[0].key)) return ks[0];
+  }
   const v = b.villaId && S.vmap.get(b.villaId);
   if (!v) return { key: "x:" + (b.sheetVilla || b.key), title: b.sheetVilla || "Not linked to a villa", link: "" };
   const o = ownerOf(v), link = okLink(o.line_link);
