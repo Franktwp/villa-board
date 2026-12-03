@@ -31,7 +31,7 @@
 <title>Villa Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* Layout: sticky app bar (brand, module nav, refresh) over one working pane per route: Villa Management table, Villa Detail (header + tabs), Bookings list, Booking Calendar. Forms and confirms open as modals. */
 :root{
@@ -466,6 +466,96 @@ b,strong,h1,h2,h3,.bk .who a,.stat b{font-weight:700}
 .mc .acts2 .btn.sm{height:30px;flex:1 1 auto}
 .btn.lqr{flex:none!important;padding:0 10px;color:var(--muted)}
 @media (max-width:1100px){.mcols{grid-template-columns:minmax(0,1fr)}}
+/* ===== Soft dashboard theme =====
+   Soft lavender-grey page, white borderless cards lifted by shadow, Plus Jakarta Sans (Thai falls back to IBM Plex Sans Thai),
+   a frosted-glass sidebar and floating button, and status colours kept readable: green in, orange out, indigo staying. */
+:root{
+  --bg:#F3F4FA; --surface:#FFFFFF; --surface-2:#EEF0F8; --line:#E3E6F1; --line-strong:#C9CEE0;
+  --fg:#1B1D36; --muted:#6B6F8C;
+  --accent:#5B5BD6; --accent-fg:#FFFFFF; --accent-soft:#E8E8FB;
+  --in:#1C9A5E; --in-soft:#DDF5E9; --out:#E36A1E; --out-soft:#FFEADB; --stay:#4C63F0; --stay-soft:#E4E8FF;
+  --bar-bg:#E4E8FF; --bar-fg:#2B3AA8;
+  --f-body:"Plus Jakarta Sans","IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --r:18px;
+  --card-shadow:0 1px 2px rgba(27,29,54,.04),0 8px 24px rgba(27,29,54,.06);
+  --card-shadow-hover:0 2px 4px rgba(27,29,54,.05),0 14px 32px rgba(27,29,54,.10);
+  --fire:linear-gradient(135deg,#FF9A3D 0%,#FF5E3A 55%,#E8364F 100%);
+}
+body{background:var(--bg);font-weight:500;letter-spacing:-.005em}
+body::before{background:var(--bg)}
+h1{font-weight:800;letter-spacing:-.02em}
+.phead h1{font-size:28px}
+/* borderless cards */
+.bk,.cell,.stat,.panel,.tcard,.vcard,.mcol,.mc,.dpop li,.modal,.dash > section{border:0!important;border-radius:var(--r);box-shadow:var(--card-shadow);background:var(--surface)}
+.bk:hover,.mc:hover,.stat:hover,.vcard:hover{box-shadow:var(--card-shadow-hover)}
+.mc{border-left:0!important;position:relative;overflow:hidden;padding-left:16px}
+.mc::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--stay)}
+.mc.in::before{background:var(--in)} .mc.out::before{background:var(--out)}
+.mcol{overflow:hidden} .mcol .body{background:var(--bg);background:color-mix(in srgb,var(--bg) 60%,#fff)}
+.mcol h3{border-radius:0}
+.bk .acts2,.mc .acts2{border-top:1px dashed var(--line)}
+.cell{border-radius:14px;box-shadow:0 1px 2px rgba(27,29,54,.05)}
+.cell.today{box-shadow:inset 0 0 0 2px var(--accent),0 1px 2px rgba(27,29,54,.05)}
+.cell.sel{background:var(--accent-soft)}
+.stat{padding:16px 18px} .stat b{font-weight:800}
+.inp,.sel{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.inp:focus,.sel:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);outline:none}
+.btn{border:1px solid var(--line);border-radius:12px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn.line{border-color:var(--line-green)}
+.pill{border-radius:8px}
+/* frosted glass: sidebar and floating button */
+.sidebar{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border-right:1px solid rgba(255,255,255,.6);box-shadow:1px 0 0 var(--line)}
+.brand i{background:linear-gradient(135deg,#7B7BF0,#5B5BD6);border-radius:10px;box-shadow:0 4px 12px rgba(91,91,214,.35)}
+.nav a{border-radius:12px}
+.nav a[aria-current="page"]{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(91,91,214,.30)}
+.nav a[aria-current="page"] svg{color:#fff}
+.fab{background:rgba(91,91,214,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(91,91,214,.38)}
+/* phones: the top bar can't be frosted — a backdrop-filter would trap the fixed bottom menu inside it */
+@media (max-width:900px){.sidebar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}.nav{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.nav a[aria-current="page"]{box-shadow:none}}
+.modal{border-radius:22px}
+
+/* ===== Booking dashboard: stats | bookings-per-day chart | next arrivals ===== */
+.dash{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,300px);gap:16px;align-items:stretch}
+.dash > section{padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dash h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dash h2 small{font-size:12px;color:var(--muted);font-weight:500}
+.dash .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dash .stat{box-shadow:none!important;background:var(--surface-2);padding:12px 14px;border-radius:14px}
+.dash .stat b{font-size:24px}
+@media (max-width:1180px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dash .chartbox{grid-column:1/-1;order:-1}}
+@media (max-width:720px){.dash{grid-template-columns:minmax(0,1fr)}}
+/* CSS bar chart: one stacked column per day (in / out / staying), fire tooltip on hover or focus */
+.bars{position:relative;flex:1;min-height:190px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:end;padding-top:46px}
+.bar-d{background:none;border:0;padding:0;font:inherit;color:inherit;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;border-radius:10px;outline:none}
+.bar-d .stack{gap:0;width:min(26px,100%);display:flex;flex-direction:column-reverse;border-radius:8px;overflow:hidden;background:var(--surface-2);min-height:4px;transition:transform .15s}
+.bar-d .stack i{display:block;width:100%}
+.bar-d .stack .s{background:var(--stay)} .bar-d .stack .o{background:var(--out)} .bar-d .stack .n{background:var(--in)}
+.bar-d .lbl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+.bar-d.today .lbl{color:var(--accent);font-weight:800}
+.bar-d:hover .stack,.bar-d:focus-visible .stack{transform:translateY(-3px)}
+.bar-d:focus-visible .stack{box-shadow:0 0 0 3px var(--accent-soft)}
+.bar-d .tip{position:absolute;bottom:calc(100% - 38px);left:50%;transform:translate(-50%,6px);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;
+  background:var(--fire);color:#fff;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;z-index:5;box-shadow:0 10px 24px rgba(232,54,79,.35)}
+.bar-d .tip::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#F04A45}
+.bar-d .tip b{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800}
+.bar-d .tip svg{width:13px;height:13px;flex:none}
+.bar-d:hover .tip,.bar-d:focus-visible .tip{opacity:1;transform:translate(-50%,0)}
+.bar-d:first-child .tip,.bar-d:nth-child(2) .tip{left:0;transform:translate(0,6px)} .bar-d:first-child:hover .tip,.bar-d:nth-child(2):hover .tip,.bar-d:first-child:focus-visible .tip,.bar-d:nth-child(2):focus-visible .tip{transform:translate(0,0)}
+.bar-d:first-child .tip::after,.bar-d:nth-child(2) .tip::after{left:14px}
+.bar-d:last-child .tip,.bar-d:nth-last-child(2) .tip{left:auto;right:0;transform:translate(0,6px)} .bar-d:last-child:hover .tip,.bar-d:nth-last-child(2):hover .tip,.bar-d:last-child:focus-visible .tip,.bar-d:nth-last-child(2):focus-visible .tip{transform:translate(0,0)}
+.bar-d:last-child .tip::after,.bar-d:nth-last-child(2) .tip::after{left:auto;right:10px;transform:none}
+.bkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:600}
+.bkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (max-width:520px){.bar-d .lbl{font-size:10px}.bars{gap:3px}.bar-d:nth-child(even) .lbl{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.bar-d .stack,.bar-d .tip{transition:none}}
+/* next arrivals list */
+.arr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.arr li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--surface-2)}
+.arr .dt{width:44px;height:44px;border-radius:12px;background:var(--surface);display:grid;place-items:center;text-align:center;line-height:1.05;box-shadow:0 1px 2px rgba(27,29,54,.06)}
+.arr .dt b{font-size:16px;font-weight:800;display:block} .arr .dt span{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.arr .nm{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arr .mt{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -1540,7 +1630,13 @@ function renderBookings(){
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
       <div class="phead"><div><h1>Booking</h1><p>Check-ins and check-outs from the Google Sheet's Reservation tab, linked to villas by Villa ID.</p></div>
         <button class="btn" type="button" data-act="ntoday">${lineIcon} แจ้ง Check-in / Check-out วันนี้</button></div>
-      <div class="stats" id="bstats"></div>${bookingToolbar(true)}<div id="blist"></div></div>`;
+      <div class="dash">
+        <section aria-labelledby="dh1"><h2 id="dh1">Today <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
+        <section class="chartbox" aria-labelledby="dh2"><h2 id="dh2">Bookings per day <small>next 14 days · tap a day to list it</small></h2>
+          <div class="bars" id="bchart" role="list"></div>
+          <div class="bkey"><span><i style="background:var(--in)"></i>Check-in</span><span><i style="background:var(--out)"></i>Check-out</span><span><i style="background:var(--stay)"></i>Staying</span></div></section>
+        <section aria-labelledby="dh3"><h2 id="dh3">Next arrivals</h2><ul class="arr" id="barr"></ul></section>
+      </div>${bookingToolbar(true)}<div id="blist"></div></div>`;
     wireBookingToolbar(drawBookings);
   }
   drawBookings();
@@ -1553,6 +1649,7 @@ function drawBookings(){
     <button class="stat m" type="button" data-rng="today"><span>Check-outs today</span><b class="num">${s.cout}</b><small>turnovers to clean</small></button>
     <button class="stat o" type="button" data-rng="today"><span>Staying tonight</span><b class="num">${s.stay}</b><small>occupied villas</small></button>
     <button class="stat" type="button" data-unl="1"><span>Not linked</span><b class="num">${s.unl}</b><small>bookings without a Villa ID</small></button>`;
+  drawDash();
   const list = S.res.filter(b => bookingPass(b));
   const dr = $("#dres");
   if (dr) {
@@ -1564,6 +1661,37 @@ function drawBookings(){
     } else dr.hidden = true;
   }
   renderBookingList($("#blist"), list);
+}
+// Booking dashboard: bookings-per-day bar chart (next 14 days) and the next arrivals. Uses the search,
+// platform and status filters, but not the date range, so it always looks ahead from today.
+const FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.6 5.3-3 7.4C7.6 11.5 7 13 7 14.6 7 18.1 9.2 21 12 21s5-2.9 5-6.4c0-2.1-1-3.8-2.2-5.1.1 1.6-.5 2.7-1.5 3.3.4-3.6-.5-7.8-1.3-10.8Z"/></svg>`;
+function drawDash(){
+  const ch = $("#bchart"); if (!ch) return;
+  const t = today();
+  $("#dtoday").textContent = fmtDY(t);
+  const src = S.res.filter(b => b.cin && !isCancelled(b) && bookingPass(b, true));
+  const days = Array.from({ length:14 }, (_, i) => {
+    const d = addDays(t, i), n = { in:0, out:0, stay:0 };
+    src.forEach(b => { const s = stateOf(b, d); if (s) n[s]++; });
+    return { d, ...n, tot: n.in + n.out + n.stay };
+  });
+  const max = Math.max(1, ...days.map(x => x.tot));
+  ch.innerHTML = days.map(x => {
+    const seg = (v, c) => v ? `<i class="${c}" style="height:${(v / x.tot * 100).toFixed(2)}%"></i>` : "";
+    const label = x.d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric" });
+    return `<button class="bar-d ${sameDay(x.d, t) ? "today" : ""}" type="button" role="listitem" data-bday="${isoDate(x.d)}"
+        aria-label="${esc(fmtDY(x.d))}: ${x.tot} bookings, ${x.in} check-in, ${x.out} check-out, ${x.stay} staying">
+      <span class="tip"><b>${FLAME} ${esc(fmtDY(x.d))}</b>${x.tot} bookings · IN ${x.in} · OUT ${x.out} · STAY ${x.stay}</span>
+      <span class="stack" style="height:calc((100% - 22px) * ${(x.tot / max).toFixed(3)})">${seg(x.in, "n")}${seg(x.out, "o")}${seg(x.stay, "s")}</span>
+      <span class="lbl num">${sameDay(x.d, t) ? "Today" : esc(label)}</span></button>`;
+  }).join("");
+  const next = src.filter(b => b.cin > t).sort((a, z) => a.cin - z.cin).slice(0, 6);
+  $("#barr").innerHTML = next.length ? next.map(b => {
+    const v = b.villaId && S.vmap.get(b.villaId);
+    return `<li><span class="dt num"><b>${b.cin.getDate()}</b><span>${esc(b.cin.toLocaleDateString("en-GB", { month:"short" }))}</span></span>
+      <span style="min-width:0"><div class="nm">${esc(v ? vName(v) : (b.sheetVilla || "Not linked"))}</div>
+      <div class="mt">${platBadge(b.platform)}<span>${esc(b.guest || "Guest")}</span>${b.nights != null ? `<span>· ${b.nights} night${b.nights === 1 ? "" : "s"}</span>` : ""}</div></span></li>`;
+  }).join("") : `<li style="display:block" class="muted">No upcoming check-ins.</li>`;
 }
 function renderCalendarPage(){
   const el = $("#page");
@@ -2184,6 +2312,14 @@ document.addEventListener("click", e => {
   if (ds.copymsg) { const m = $("#nmsg"); if (m) copyText(m.value, "Message copied"); return; }
   if (ds.notify) { const b = S.res.find(x => x.key === ds.key); if (b) openDayNotice(ds.notify === "in" ? b.cin : (b.cout || b.cin), b.key, ds.notify); return; }
   if (ds.dayn) { openDayNotice(new Date(+ds.dayn)); return; }
+  if (ds.bday) {
+    // chart bar: list that day's check-ins, check-outs and stays below
+    S.rng = "custom"; S.bDateBy = "stay"; S.bFrom = S.bTo = ds.bday;
+    if ($("#rng")) { $("#rng").value = "custom"; $("#bDateBy").value = "stay"; $("#bFrom").value = ds.bday; $("#bTo").value = ds.bday; }
+    drawBookings(); updateFilterCounts();
+    const l = $("#blist"); if (l) l.scrollIntoView({ block:"start", behavior:"smooth" });
+    return;
+  }
   if (ds.jump) { const s = document.getElementById(ds.jump); if (s) s.scrollIntoView({ block:"start", behavior:"smooth" }); return; }
   if (t.tagName === "A") return;
   if (ds.sort) { S.sort = { k:ds.sort, d:S.sort.k === ds.sort ? -S.sort.d : 1 }; ls.set("sort", S.sort); drawVillaTable(); return; }
