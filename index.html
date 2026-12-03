@@ -1012,8 +1012,9 @@ function ownerOf(v){
   return { ...o, line_link: okLink(sv && sv.owner.line_link) || okLink(o.line_link), line_group: o.line_group || (sv && sv.owner.line_group) || "" };
 }
 function villaLineBtn(v, cls = ""){ const o = ownerOf(v); return lineBtn(o.line_link, o.line_group, cls); }
-// On a computer, line.me group links only show a QR code. LINE for PC opens the same group from a line:// link,
-// so on desktops the button uses that, with a small "QR" link kept as a fallback.
+// On a computer, line.me group links only show a QR code, and LINE for PC has no link that opens a given group
+// (line://ti/g/… only brings LINE to the front). So on desktops the button opens LINE's chat list and copies the
+// group name, ready to paste into LINE's search; a small "QR" link stays as a fallback.
 const IS_PC = (() => { try { return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && matchMedia("(pointer:fine)").matches; } catch { return false; } })();
 const IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
 function lineAppHref(link){
@@ -1023,14 +1024,15 @@ function lineAppHref(link){
 // href (and target) for a LINE group link: the LINE PC app on desktops, the web link on phones
 function lineLinkAttrs(link){
   const app = IS_PC && lineAppHref(link);
-  if (app) return `href="${esc(app)}"${IN_FRAME ? ' target="_blank"' : ""} title="เปิดกลุ่มในแอป LINE บนคอม"`;
+  if (app) return `href="line://nv/chat"${IN_FRAME ? ' target="_blank"' : ""} title="เปิดแอป LINE บนคอม"`;
   return `href="${esc(link)}" target="_blank" rel="noopener"`;
 }
 function lineBtn(link, group, cls = ""){
   link = /^https?:\/\//i.test(String(link || "").trim()) ? String(link).trim() : "";
   if (link) {
     const qr = IS_PC && lineAppHref(link) ? `<a class="btn ${cls} lqr" href="${esc(link)}" target="_blank" rel="noopener" title="ถ้าแอป LINE บนคอมไม่เปิด: เปิดหน้า QR ของกลุ่ม">QR</a>` : "";
-    return `<a class="btn line ${cls}" ${lineLinkAttrs(link)}>${lineIcon} Open LINE</a>${qr}`;
+    const copy = qr && group ? ` data-copy="${esc(group)}" data-copy-label="คัดลอกชื่อกลุ่มแล้ว วางในช่องค้นหาของ LINE (Ctrl+V)"` : "";
+    return `<a class="btn line ${cls}" ${lineLinkAttrs(link)}${copy}>${lineIcon} Open LINE</a>${qr}`;
   }
   return `<a class="btn line ${cls}" href="${LINE_HOME}" target="_blank" rel="noopener" ${group ? `data-copy="${esc(group)}" data-copy-label="LINE group name copied"` : ""} title="No group link saved — opens LINE${group ? " and copies the group name" : ""}">${lineIcon} Open LINE</a>`;
 }
