@@ -2084,8 +2084,12 @@ const SEP_LINE = "————————————————————�
 const dShort = d => d ? d.getDate() + d.toLocaleDateString("en-GB", { month:"short" }) : "-";
 const dLong = d => d.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
 const dDots = d => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(n => String(n).padStart(2, "0")).join(".");
+// onlyKey: one booking's notice. It also takes in the same villa's other check-in or check-out that day
+// (a turnover: one guest leaves, the next arrives), so both go out in one message.
 function dayMoves(d, onlyKey){
-  const live = S.res.filter(b => !isCancelled(b) && b.cin && (!onlyKey || b.key === onlyKey));
+  const fb = onlyKey && S.res.find(x => x.key === onlyKey);
+  const mine = b => b.key === onlyKey || (fb && fb.villaId && b.villaId === fb.villaId && (sameDay(b.cin, d) || (b.cout && sameDay(b.cout, d))));
+  const live = S.res.filter(b => !isCancelled(b) && b.cin && (!onlyKey || mine(b)));
   const name = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : b.sheetVilla; };
   const order = (a, z) => (a.pkey || "").localeCompare(z.pkey || "") || name(a).localeCompare(name(z));
   return { ins: live.filter(b => sameDay(b.cin, d)).sort(order), outs: live.filter(b => b.cout && sameDay(b.cout, d)).sort(order), name };
@@ -2124,9 +2128,11 @@ function openDayNotice(d, focusKey, kind){
     </div>`;
   };
   openModal(`
-    <header><h2>${fb ? `แจ้ง ${kind === "out" ? "Check-out" : "Check-in"} · ${esc(name(fb))}${fv ? ` <span class="mono muted">${esc(fv.villa_id)}</span>` : ""}` : `แจ้ง Check-in / Check-out ${sameDay(d, today()) ? "วันนี้" : esc(dLong(d))}`}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
+    <header><h2>${fb ? `แจ้ง ${ins.length && outs.length ? "Check-in / Check-out" : kind === "out" ? "Check-out" : "Check-in"} · ${esc(name(fb))}${fv ? ` <span class="mono muted">${esc(fv.villa_id)}</span>` : ""}` : `แจ้ง Check-in / Check-out ${sameDay(d, today()) ? "วันนี้" : esc(dLong(d))}`}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
     <div class="mb">
-      ${fb ? `<p class="muted" style="margin:0;font-size:13px">This notice covers only this booking${fb.bid ? " (#" + esc(fb.bid) + ")" : ""}, on its ${kind === "out" ? "check-out" : "check-in"} day ${esc(dLong(d))}.</p>`
+      ${fb ? (ins.length && outs.length
+          ? `<p class="muted" style="margin:0;font-size:13px">วันเดียวกันมีทั้งเช็คอินและเช็คเอาท์ที่วิลล่านี้ (${esc(dLong(d))}) จึงรวมเป็นข้อความเดียว: เช็คอิน ${ins.length} · เช็คเอาท์ ${outs.length}</p>`
+          : `<p class="muted" style="margin:0;font-size:13px">This notice covers only this booking${fb.bid ? " (#" + esc(fb.bid) + ")" : ""}, on its ${kind === "out" ? "check-out" : "check-in"} day ${esc(dLong(d))}.</p>`)
         : `<div class="qa" style="align-items:center"><label for="ndate" class="muted" style="font-size:13px">Date</label>
           <input class="inp" id="ndate" type="date" value="${isoDate(d)}" style="max-width:200px">
           <button class="btn sm" type="button" data-act="nday" data-delta="-1" aria-label="Previous day">‹</button>
