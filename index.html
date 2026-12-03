@@ -31,7 +31,7 @@
 <title>Villa Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* Layout: sticky app bar (brand, module nav, refresh) over one working pane per route: Villa Management table, Villa Detail (header + tabs), Bookings list, Booking Calendar. Forms and confirms open as modals. */
 :root{
@@ -531,7 +531,7 @@ h1{font-weight:800;letter-spacing:-.02em}
 .bar-d .stack{gap:0;width:min(26px,100%);display:flex;flex-direction:column-reverse;border-radius:8px;overflow:hidden;background:var(--surface-2);min-height:4px;transition:transform .15s}
 .bar-d .stack i{display:block;width:100%}
 .bar-d .stack .s{background:var(--stay)} .bar-d .stack .o{background:var(--out)} .bar-d .stack .n{background:var(--in)}
-.bar-d .lbl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+.bar-d .lbl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;text-align:center;line-height:1.15}
 .bar-d.today .lbl{color:var(--accent);font-weight:800}
 .bar-d:hover .stack,.bar-d:focus-visible .stack{transform:translateY(-3px)}
 .bar-d:focus-visible .stack{box-shadow:0 0 0 3px var(--accent-soft)}
@@ -574,6 +574,68 @@ h1{font-weight:800;letter-spacing:-.02em}
 /* nav labels: full names on wide screens, short ones in the phone's bottom bar */
 .nav .sh{display:none}
 @media (max-width:900px){.nav .lg{display:none}.nav .sh{display:inline}.nav a{font-size:11px;padding:6px 2px}}
+/* ===== Slate + red partner-dashboard theme (overrides the soft theme above) =====
+   Slate-50 page, white bento cards with 16px corners and a hairline slate-200 border, slate-900 type,
+   red-500 as the one brand accent (active nav, primary buttons, live badges). Headings: Inter Tight; body: Manrope;
+   Thai falls back to IBM Plex Sans Thai. Status colours stay distinct from the red: green in, orange out, blue staying. */
+:root{
+  --bg:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9; --line:#E2E8F0; --line-strong:#CBD5E1;
+  --fg:#0F172A; --muted:#64748B;
+  --accent:#EF4444; --accent-fg:#FFFFFF; --accent-soft:#FEE2E2;
+  --in:#16A34A; --in-soft:#DCFCE7; --out:#EA580C; --out-soft:#FFEDD5; --stay:#2563EB; --stay-soft:#DBEAFE;
+  --bar-bg:#DBEAFE; --bar-fg:#1E3A8A;
+  --f-body:"Manrope","IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --f-head:"Inter Tight","IBM Plex Sans Thai",system-ui,sans-serif;
+  --r:16px;
+  --card-shadow:0 1px 2px rgba(15,23,42,.04);
+  --card-shadow-hover:0 4px 16px rgba(15,23,42,.08);
+}
+h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(--f-head);letter-spacing:-.015em}
+.phead h1{font-size:30px;font-weight:800}
+/* bento cards: hairline border instead of heavy shadow */
+.bk,.cell,.stat,.panel,.tcard,.vcard,.mc,.dpop li,.dash > section,.ocard{border:1px solid var(--line)!important;box-shadow:var(--card-shadow)}
+.mcol{border:1px solid var(--line)!important}
+.bk:hover,.mc:hover,.vcard:hover,.ocard:hover{box-shadow:var(--card-shadow-hover)}
+.modal{border:1px solid var(--line)}
+.cell{border-radius:12px}
+.cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.sel{background:#FEF2F2}
+.dash .stat{border:0!important;background:var(--surface-2)}
+/* sidebar: frosted white with slate type, red active item */
+.sidebar{background:rgba(255,255,255,.78);border-right:1px solid var(--line);box-shadow:none}
+.brand i{background:var(--accent);box-shadow:0 4px 12px rgba(239,68,68,.35)}
+.nav a{color:#475569;font-weight:600}
+.nav a:hover{background:var(--surface-2);color:var(--fg)}
+.nav a[aria-current="page"]{background:var(--fg);color:#fff;box-shadow:0 6px 16px rgba(15,23,42,.18)}
+.nav a[aria-current="page"] svg{color:var(--accent)}
+@media (max-width:900px){.nav a[aria-current="page"]{background:var(--fg);color:#fff}}
+.btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn.primary:hover{background:#DC2626;filter:none}
+.fab{background:rgba(239,68,68,.92);box-shadow:0 10px 28px rgba(239,68,68,.35)}
+.fab:hover{background:#DC2626}
+.inp:focus,.sel:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+:focus-visible{outline-color:var(--accent)}
+.secs button.in,.secs button.out,.secs button.stay{background:var(--surface)}
+/* status badges with a live pulse */
+.live{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:var(--accent-soft);color:#B91C1C;font-size:11.5px;font-weight:800;letter-spacing:.02em;font-family:var(--f-body)}
+.live i,.lv i{position:relative;width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.live i::after,.lv i::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.live i::after,.lv i::after{animation:none}}
+/* live tracking list on the dashboard */
+.track{list-style:none;margin:0;padding:0 2px 0 0;display:flex;flex-direction:column;gap:6px;max-height:330px;overflow-y:auto}
+.dash{grid-template-columns:minmax(0,290px) minmax(0,1fr) minmax(0,360px);align-items:start}
+.dash .bars{flex:none;height:300px;min-height:0}
+@media (max-width:1180px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:720px){.dash{grid-template-columns:minmax(0,1fr)}.dash .bars{height:220px}}
+.track li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.track .nm{font-weight:700;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.track .mt{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.lv.in{background:var(--in-soft);color:#15803D} .lv.out{background:var(--out-soft);color:#C2410C}
+.dash .tabs2{display:flex;gap:4px;background:var(--surface-2);border-radius:10px;padding:3px}
+.dash .tabs2 button{border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:4px 10px;border-radius:8px;cursor:pointer}
+.dash .tabs2 button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(15,23,42,.08)}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -1682,11 +1744,13 @@ function renderDashboard(){
         <a class="btn" href="#notify">${lineIcon} แจ้ง Check-in / Check-out วันนี้</a>
         <a class="btn" href="#bookings">${ICON.search} ดูการจองทั้งหมด</a></div>
       <div class="dash">
-        <section aria-labelledby="dh1"><h2 id="dh1">Today <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
+        <section aria-labelledby="dh1"><h2 id="dh1"><span style="display:inline-flex;align-items:center;gap:8px">Today <span class="live"><i></i>LIVE</span></span> <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
         <section class="chartbox" aria-labelledby="dh2"><h2 id="dh2">Bookings per day <small>next 14 days · tap a day to list it</small></h2>
           <div class="bars" id="bchart" role="list"></div>
           <div class="bkey"><span><i style="background:var(--in)"></i>Check-in</span><span><i style="background:var(--out)"></i>Check-out</span><span><i style="background:var(--stay)"></i>Staying</span></div></section>
-        <section aria-labelledby="dh3"><h2 id="dh3">Next arrivals</h2><ul class="arr" id="barr"></ul></section>
+        <section aria-labelledby="dh3"><h2 id="dh3">Live tracking
+          <span class="tabs2" role="group" aria-label="Show"><button type="button" data-dtab="live">Today</button><button type="button" data-dtab="next">Next arrivals</button></span></h2>
+          <ul class="track" id="btrack"></ul><ul class="arr" id="barr"></ul></section>
       </div></div>`;
   }
   if (!S.resReady) { $("#bchart").innerHTML = `<div class="muted" style="align-self:center">Loading bookings…</div>`; return; }
@@ -1717,9 +1781,22 @@ function drawDash(){
     return `<button class="bar-d ${sameDay(x.d, t) ? "today" : ""}" type="button" role="listitem" data-bday="${isoDate(x.d)}"
         aria-label="${esc(fmtDY(x.d))}: ${x.tot} bookings, ${x.in} check-in, ${x.out} check-out, ${x.stay} staying">
       <span class="tip"><b>${FLAME} ${esc(fmtDY(x.d))}</b>${x.tot} bookings · IN ${x.in} · OUT ${x.out} · STAY ${x.stay}</span>
-      <span class="stack" style="height:calc((100% - 22px) * ${(x.tot / max).toFixed(3)})">${seg(x.in, "n")}${seg(x.out, "o")}${seg(x.stay, "s")}</span>
-      <span class="lbl num">${sameDay(x.d, t) ? "Today" : esc(label)}</span></button>`;
+      <span class="stack" style="height:calc((100% - 34px) *${(x.tot / max).toFixed(3)})">${seg(x.in, "n")}${seg(x.out, "o")}${seg(x.stay, "s")}</span>
+      <span class="lbl num">${sameDay(x.d, t) ? "Today<br>" + x.d.getDate() : esc(x.d.toLocaleDateString("en-GB", { weekday:"short" })) + "<br>" + x.d.getDate()}</span></button>`;
   }).join("");
+  // Live tracking: today's check-outs then check-ins, each with a pulsing status badge; or the next arrivals.
+  const tab = S.dashTab || "live";
+  document.querySelectorAll("[data-dtab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dtab === tab)));
+  const vn = b => { const v = b.villaId && S.vmap.get(b.villaId); return v ? vName(v) : (b.sheetVilla || "Not linked"); };
+  const moves = src.filter(b => b.cout && sameDay(b.cout, t)).map(b => ({ b, k:"out" }))
+    .concat(src.filter(b => sameDay(b.cin, t)).map(b => ({ b, k:"in" })))
+    .sort((a, z) => (a.k === z.k ? 0 : a.k === "out" ? -1 : 1) || vn(a.b).localeCompare(vn(z.b)));
+  $("#btrack").hidden = tab !== "live"; $("#barr").hidden = tab !== "next";
+  $("#btrack").innerHTML = moves.length ? moves.map(({ b, k }) => `<li>
+      <span class="lv ${k}"><i></i>${k === "in" ? "Check-in" : "Check-out"}</span>
+      <span style="min-width:0"><div class="nm">${esc(vn(b))}</div><div class="mt">${esc(b.guest || "Guest")} · ${esc(b.platform || "")}</div></span>
+      <span class="num muted" style="font-size:12px;font-weight:700">${esc(k === "in" ? "→ " + fmtD(b.cout) : fmtD(b.cin) + " →")}</span></li>`).join("")
+    : `<li style="display:block" class="muted">No check-ins or check-outs today.</li>`;
   const next = src.filter(b => b.cin > t).sort((a, z) => a.cin - z.cin).slice(0, 6);
   $("#barr").innerHTML = next.length ? next.map(b => {
     const v = b.villaId && S.vmap.get(b.villaId);
@@ -2445,6 +2522,7 @@ document.addEventListener("click", e => {
   if (ds.copyfrom) { const m = document.getElementById(ds.copyfrom); if (m) copyText(m.value, "Message copied"); if (t.tagName !== "A") e.preventDefault(); return; }
   if (ds.notify) { const b = S.res.find(x => x.key === ds.key); if (b) openDayNotice(ds.notify === "in" ? b.cin : (b.cout || b.cin), b.key, ds.notify); return; }
   if (ds.dayn) { openDayNotice(new Date(+ds.dayn)); return; }
+  if (ds.dtab) { S.dashTab = ds.dtab; drawDash(); return; }
   if (ds.bday) {
     // chart bar: list that day's check-ins, check-outs and stays below
     S.rng = "custom"; S.bDateBy = "stay"; S.bFrom = S.bTo = ds.bday;
