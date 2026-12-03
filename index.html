@@ -1145,8 +1145,8 @@ function parseRoute(){
   const h = location.hash.replace(/^#/, "");
   const m = h.match(/^villa-([A-Za-z0-9_-]+)$/);
   if (m) return { name:"villa", id:m[1] };
-  if (h === "bookings" || h === "calendar" || h === "dashboard" || h === "notify") return { name:h, id:null };
-  return { name:"villas", id:null };
+  if (h === "bookings" || h === "calendar" || h === "villas" || h === "notify") return { name:h, id:null };
+  return { name:"dashboard", id:null }; // the site opens on the Dashboard
 }
 function go(hash){ if (location.hash === "#" + hash) onRoute(); else location.hash = hash; }
 function onRoute(){
