@@ -636,6 +636,55 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .dash .tabs2{display:flex;gap:4px;background:var(--surface-2);border-radius:10px;padding:3px}
 .dash .tabs2 button{border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--muted);padding:4px 10px;border-radius:8px;cursor:pointer}
 .dash .tabs2 button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+/* ===== sales analytics ===== */
+.anf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.anf .anf-d{display:inline-flex;gap:6px;align-items:center}
+.anf .inp,.anf .sel{height:38px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi span{font-size:12.5px;color:var(--muted);font-weight:700}
+.kpi b{font-family:var(--f-head);font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.kpi.big b{font-size:26px}
+.kpi.red{background:var(--fg);border-color:var(--fg)} .kpi.red span,.kpi.red small{color:#CBD5E1} .kpi.red b{color:#fff}
+.kpi small{font-size:12px;color:var(--muted)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.kpis{gap:8px}.kpi{padding:12px}.kpi b,.kpi.big b{font-size:17px;overflow-wrap:normal;white-space:nowrap}.kpi small{font-size:11px}}
+.annote{margin:0;font-size:13px;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:9px 12px;font-weight:600}
+.annote.bad{background:var(--accent-soft);color:#B91C1C}
+.anrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1100px){.anrow{grid-template-columns:minmax(0,1fr)}}
+.ancard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ancard h2{margin:0;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.ancard h2 small{font-size:12px;color:var(--muted);font-weight:500}
+.mbars{height:240px;flex:none;min-height:0}
+.mbars .stack{width:min(30px,100%)} .mbars .stack .nn{background:var(--fg)} .mbars .stack .cc{background:var(--accent)}
+.mbars .bar-d.today .lbl{color:var(--accent)}
+.donutwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{width:170px;height:170px;border-radius:50%;display:grid;place-items:center;flex:none}
+.donut span{width:104px;height:104px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+.donut b{font-family:var(--f-head);font-size:15px;font-weight:800} .donut small{font-size:11px;color:var(--muted)}
+.dleg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;flex:1;min-width:180px}
+.dleg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:13px}
+.dleg i{width:12px;height:12px;border-radius:4px} .dleg b{font-weight:800} .dleg small{grid-column:2/-1;color:var(--muted);font-size:12px}
+.cmbox summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:14px}
+.cmbox summary .muted{font-size:12.5px}
+.cmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}
+.cmgrid .f span{font-size:12.5px;color:var(--muted);font-weight:700}
+.dsec{margin:6px 0 -4px;font-size:18px;font-weight:800}
+.hbars{display:flex;flex-direction:column;gap:10px}
+.hb{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
+.hb .hl{display:flex;align-items:center;gap:6px;font-weight:700}
+.hb .ht{position:relative;height:22px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.hb .ht i{position:absolute;left:0;top:0;bottom:0;border-radius:6px} .hb .ht .g{background:#CBD5E1} .hb .ht .n{background:var(--fg)}
+.hb .hv{font-weight:700;white-space:nowrap}
+@media (max-width:600px){.hb{grid-template-columns:90px minmax(0,1fr)}.hb .hv{grid-column:1/-1;font-size:12.5px}}
+.chdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.scroll{overflow-x:auto}
+.chtab{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.chtab th{text-align:right;font-size:12px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chtab th:first-child,.chtab td:first-child{text-align:left}
+.chtab td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chtab tfoot td{border-bottom:0;background:var(--surface-2);font-weight:800}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -654,7 +703,8 @@ main .wrap{padding-bottom:96px}
     <a href="#villas" data-nav="villas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lg">Villa Management</span><span class="sh">Villas</span></a>
     <a href="#bookings" data-nav="bookings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>Booking</a>
     <a href="#calendar" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
-    <a href="#notify" data-nav="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lg">แจ้ง Check-in/out</span><span class="sh">แจ้ง IN/OUT</span></a>
+    <a href="#channels" data-nav="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lg">วิเคราะห์ช่องทาง</span><span class="sh">ช่องทาง</span></a>
+    <a href="#notify" data-nav="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lg">แจ้ง Check-in/out</span><span class="sh">แจ้ง</span></a>
   </nav>
   <div class="sidefoot">
     <span class="sync" id="sync"></span>
@@ -812,6 +862,8 @@ const S = {
   // bookings
   // Booking always opens on today's check-ins, check-outs and stays
   bq: "", bPlat: "", bStatus: "", rng: "today", bDateBy: "stay", bFrom: "", bTo: "", calMonth: startOfMonth(today()), selDay: null,
+  // sales analytics filters (Dashboard + Channel analysis) and commission % per channel
+  an: { preset:"month", from:"", to:"", villa:"", plat:"" }, comm: {}, commLoaded: false,
   mounted: ""
 };
 let db = null, user = null, mcpP = null;
@@ -890,6 +942,7 @@ async function loadSheet(fresh){
     if (S.dbState === "none") useSheetVillas();
     resolveBookings();
     saveSharedCopy(vRows, rRows);
+    loadCommission(); // commission % per channel, from the sheet's Commission tab
     if (fresh) toast("Bookings refreshed from Google Sheets");
   } catch (e) {
     if (applySharedCopy()) {
@@ -1227,7 +1280,7 @@ function parseRoute(){
   const h = location.hash.replace(/^#/, "");
   const m = h.match(/^villa-([A-Za-z0-9_-]+)$/);
   if (m) return { name:"villa", id:m[1] };
-  if (h === "bookings" || h === "calendar" || h === "villas" || h === "notify") return { name:h, id:null };
+  if (h === "bookings" || h === "calendar" || h === "villas" || h === "notify" || h === "channels") return { name:h, id:null };
   return { name:"dashboard", id:null }; // the site opens on the Dashboard
 }
 function go(hash){ if (location.hash === "#" + hash) onRoute(); else location.hash = hash; }
@@ -1255,6 +1308,7 @@ function renderPage(){
   else if (r.name === "bookings") renderBookings();
   else if (r.name === "dashboard") renderDashboard();
   else if (r.name === "notify") renderNotifyPage();
+  else if (r.name === "channels") renderChannelsPage();
   else renderCalendarPage();
 }
 
@@ -1747,15 +1801,205 @@ function drawBookings(){
   }
   renderBookingList($("#blist"), list);
 }
+/* ===== Sales analytics (Dashboard + Channel analysis) =====
+   Revenue is counted by the nights actually stayed, not the booking date: each booking's amount is spread evenly
+   over its nights, and only the nights inside the chosen dates count (a stay across two months is split between them).
+   Cancelled bookings never count as sales. Net = Gross − commission, with each channel's % from the sheet's Commission tab. */
+const COMM_TAB = { gid:"777001", range:"Commission!A1:C" };
+const COMM_ROWS = [["airbnb","Airbnb"],["booking","Booking"],["agoda","Agoda"],["trip","Trip"],["direct","Direct"],["other","Other"]];
+const MAX_NIGHTLY = 300000;
+const thb = n => "฿" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const pctf = n => (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits:1 }) + "%";
+const amtNum = a => { const n = Number(String(a ?? "").replace(/[^\d.\-]/g, "")); return String(a ?? "").trim() !== "" && isFinite(n) ? n : null; };
+async function loadCommission(){
+  let rows = null;
+  try { rows = await readSheet(COMM_TAB); } catch {}
+  const m = {};
+  if (rows && rows.length > 1) rows.slice(1).forEach(r => { const k = platKey(r[0]); const p = Number(String(r[1] ?? "").replace(/[^\d.]/g, "")); if (k && isFinite(p)) m[k] = p; });
+  else if (db) { try { const d = await db.doc("settings/commission").get(); if (d.exists) Object.assign(m, d.data().rates || {}); } catch {} }
+  S.comm = m; S.commLoaded = true;
+  if (S.route.name === "dashboard" || S.route.name === "channels") renderPage();
+}
+const commPct = pk => (S.comm && S.comm[pk || "other"]) || 0;
+async function saveCommission(){
+  const vals = COMM_ROWS.map(([k]) => { const el = document.getElementById("cm-" + k); const n = Number(el && el.value); return isFinite(n) && n >= 0 && n <= 100 ? n : null; });
+  const err = $("#cmErr"); err.hidden = true;
+  if (vals.some(v => v === null)) { err.textContent = "ใส่ตัวเลข 0–100 ทุกช่อง"; err.hidden = false; return; }
+  const btn = $("#cmSave"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
+  try {
+    const mcp = await getMcp();
+    if (!mcp) throw { code:"server_not_connected" };
+    await mcp.callTool("Google Sheets", "update_values", { spreadsheetId: SHEET_ID, range: "Commission!A2:B" + (COMM_ROWS.length + 1), values: COMM_ROWS.map(([, label], i) => [label, vals[i]]) });
+    S.comm = Object.fromEntries(COMM_ROWS.map(([k], i) => [k, vals[i]]));
+    if (db) { try { await db.doc("settings/commission").set({ rates: S.comm, updated_at: new Date().toISOString() }); } catch {} }
+    toast("บันทึกค่าคอมแล้ว"); renderPage();
+  } catch (e) {
+    err.textContent = e && e.code === "server_not_connected" ? "บันทึกค่าคอมได้เมื่อเปิดบน claude.ai (ต่อ Google Sheets) หรือแก้ในแท็บ Commission ของชีตโดยตรง"
+      : "บันทึกไม่สำเร็จ" + (e && e.message ? ": " + e.message : "") + " · แก้ในแท็บ Commission ของชีตได้เช่นกัน";
+    err.hidden = false; btn.disabled = false; btn.textContent = "บันทึกค่าคอม";
+  }
+}
+// The date range the filters describe.
+function anRange(){
+  const t = today(), p = S.an.preset;
+  if (p === "lastmonth") return { from:new Date(t.getFullYear(), t.getMonth() - 1, 1), to:new Date(t.getFullYear(), t.getMonth(), 0) };
+  if (p === "year") return { from:new Date(t.getFullYear(), 0, 1), to:new Date(t.getFullYear(), 11, 31) };
+  if (p === "30d") return { from:addDays(t, -29), to:t };
+  if (p === "next30") return { from:t, to:addDays(t, 29) };
+  if (p === "custom" && S.an.from && S.an.to) { const a = parseDate(S.an.from), z = parseDate(S.an.to); if (a && z) return a <= z ? { from:a, to:z } : { from:z, to:a }; }
+  return { from:startOfMonth(t), to:new Date(t.getFullYear(), t.getMonth() + 1, 0) };
+}
+// Totals for one date range, overall and per channel.
+function analyze(from, to, f = S.an){
+  const end = addDays(to, 1);
+  const tot = () => ({ gross:0, comm:0, nights:0, bookings:0, cancelled:0, all:0, noAmt:0, lead:0, leadN:0, bad:[] });
+  const all = tot(), by = {};
+  S.res.forEach(b => {
+    if (!b.cin || !b.cout || b.cout <= b.cin) return;
+    if (f.villa && b.villaId !== f.villa) return;
+    if (f.plat && (b.pkey || "other") !== f.plat) return;
+    const s = b.cin > from ? b.cin : from, e = b.cout < end ? b.cout : end;
+    const n = Math.round((e - s) / DAY); if (n <= 0) return;
+    const pk = b.pkey || "other", c = by[pk] || (by[pk] = tot());
+    [all, c].forEach(x => x.all++);
+    if (isCancelled(b)) { [all, c].forEach(x => x.cancelled++); return; }
+    const N = Math.round((b.cout - b.cin) / DAY);
+    let amt = amtNum(b.amount);
+    // an amount no villa could earn (over ฿300,000 a night) is almost always a typo, e.g. a booking ID typed into Amount:
+    // leave it out of the totals and list it so it can be fixed
+    if (amt !== null && amt / N > MAX_NIGHTLY) { [all, c].forEach(x => x.bad.push(b)); amt = null; }
+    const g = amt !== null ? amt / N * n : 0, cm = g * commPct(pk) / 100;
+    const lead = b.bookedAt ? Math.max(0, Math.round((b.cin - b.bookedAt) / DAY)) : null;
+    [all, c].forEach(x => { x.gross += g; x.comm += cm; x.nights += n; x.bookings++; if (amt === null && amtNum(b.amount) === null) x.noAmt++; if (lead !== null) { x.lead += lead; x.leadN++; } });
+  });
+  const units = f.villa ? 1 : Math.max(1, S.villas.filter(v => v.status !== "inactive").length);
+  const days = Math.round((end - from) / DAY);
+  const fin = x => Object.assign(x, { net:x.gross - x.comm, adr:x.nights ? x.gross / x.nights : 0, cancelRate:x.all ? x.cancelled / x.all * 100 : 0, avgLead:x.leadN ? x.lead / x.leadN : null });
+  fin(all); Object.values(by).forEach(fin);
+  all.occ = all.nights / (units * days) * 100; all.revpar = all.gross / (units * days); all.units = units; all.days = days;
+  return { all, by };
+}
+function anFiltersHTML(){
+  const villas = S.villas.slice().sort((a, b) => vName(a).localeCompare(vName(b)));
+  return `<div class="anf">
+    <select class="sel" id="an-preset" aria-label="ช่วงวันที่">${[["month","เดือนนี้"],["lastmonth","เดือนที่แล้ว"],["30d","30 วันที่ผ่านมา"],["next30","30 วันข้างหน้า"],["year","ปีนี้"],["custom","กำหนดเอง"]].map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+    <span class="anf-d"><input class="inp" id="an-from" type="date" aria-label="ตั้งแต่"><span class="muted">–</span><input class="inp" id="an-to" type="date" aria-label="ถึง"></span>
+    <select class="sel" id="an-villa" aria-label="วิลล่า"><option value="">ทุกวิลล่า</option>${villas.map(v => `<option value="${esc(v.villa_id)}">${esc(vName(v))}</option>`).join("")}</select>
+    <select class="sel" id="an-plat" aria-label="ช่องทาง"><option value="">ทุกช่องทาง</option>${PLATS.map(p => `<option value="${p.key}">${p.label}</option>`).join("")}</select>
+  </div>`;
+}
+function wireAnFilters(redraw){
+  const r = anRange();
+  $("#an-preset").value = S.an.preset; $("#an-from").value = isoDate(r.from); $("#an-to").value = isoDate(r.to);
+  $("#an-villa").value = S.an.villa; $("#an-plat").value = S.an.plat;
+  $("#an-preset").addEventListener("change", e => { S.an.preset = e.target.value; if (S.an.preset !== "custom") { const q = anRange(); $("#an-from").value = isoDate(q.from); $("#an-to").value = isoDate(q.to); } redraw(); });
+  ["an-from","an-to"].forEach(id => $("#" + id).addEventListener("change", () => { S.an.preset = "custom"; $("#an-preset").value = "custom"; S.an.from = $("#an-from").value; S.an.to = $("#an-to").value; redraw(); }));
+  $("#an-villa").addEventListener("change", e => { S.an.villa = e.target.value; redraw(); });
+  $("#an-plat").addEventListener("change", e => { S.an.plat = e.target.value; redraw(); });
+}
+const PLAT_COLOR = { airbnb:"#FF5A5F", booking:"#1E40AF", agoda:"#7C3AED", trip:"#0EA5E9", direct:"#16A34A", other:"#94A3B8" };
+// The villa filter is built when the page opens; fill it again once the villas have loaded.
+function syncVillaFilter(){
+  const sel = $("#an-villa"); if (!sel || sel.options.length - 1 === S.villas.length) return;
+  const cur = sel.value, villas = S.villas.slice().sort((a, b) => vName(a).localeCompare(vName(b)));
+  sel.innerHTML = `<option value="">ทุกวิลล่า</option>${villas.map(v => `<option value="${esc(v.villa_id)}">${esc(vName(v))}</option>`).join("")}`;
+  sel.value = cur;
+}
+function drawAnalytics(){
+  const el = $("#anwrap"); if (!el) return;
+  syncVillaFilter();
+  const { from, to } = anRange(), { all, by } = analyze(from, to);
+  const span = `${fmtD(from)} ${from.getFullYear() !== to.getFullYear() ? from.getFullYear() + " " : ""}– ${fmtD(to)} ${to.getFullYear()}`;
+  const kpi = (label, val, sub, cls = "") => `<div class="kpi ${cls}"><span>${label}</span><b class="num">${val}</b><small>${sub}</small></div>`;
+  // monthly revenue: the 12 months ending with the filter's last month
+  const months = Array.from({ length:12 }, (_, i) => new Date(to.getFullYear(), to.getMonth() - 11 + i, 1)).map(m => {
+    const z = new Date(m.getFullYear(), m.getMonth() + 1, 0), a = analyze(m, z).all; return { m, g:a.gross, n:a.net, c:a.comm, k:a.nights };
+  });
+  const mx = Math.max(1, ...months.map(x => x.g));
+  const chans = Object.entries(by).filter(([, c]) => c.gross > 0).sort((a, z) => z[1].gross - a[1].gross);
+  let acc = 0; const stops = chans.map(([k, c]) => { const s = acc; acc += c.gross / (all.gross || 1) * 100; return `${PLAT_COLOR[k] || "#94A3B8"} ${s.toFixed(2)}% ${acc.toFixed(2)}%`; });
+  const editable = !!(window.claude && typeof window.claude.use === "function");
+  el.innerHTML = `
+    <div class="kpis">
+      ${kpi("ยอดขาย Gross", thb(all.gross), `${span}`, "big")}
+      ${kpi("ยอด Net", thb(all.net), `หักค่าคอม ${thb(all.comm)}`, "big red")}
+      ${kpi("จำนวนการจอง", all.bookings.toLocaleString("en-US"), `ยกเลิก ${all.cancelled}`)}
+      ${kpi("คืนที่ขายได้", all.nights.toLocaleString("en-US"), `จาก ${(all.units * all.days).toLocaleString("en-US")} คืนที่มีให้ขาย`)}
+      ${kpi("Occupancy", pctf(all.occ), `${all.units} วิลล่า × ${all.days} วัน`)}
+      ${kpi("ADR", thb(all.adr), "รายได้ ÷ คืนที่ขายได้")}
+      ${kpi("RevPAR", thb(all.revpar), "รายได้ ÷ คืนที่มีให้ขาย")}
+      ${kpi("อัตรายกเลิก", pctf(all.cancelRate), `${all.cancelled} จาก ${all.all} การจอง`)}
+    </div>
+    ${all.bad.length ? `<p class="annote bad">⚠️ ยอดเงินผิดปกติ ไม่นับในยอดขาย (เกิน ${thb(MAX_NIGHTLY)}/คืน): ${all.bad.map(b => `แถว ${b.row} ${esc(bVillaName(b))} · ${esc(b.platform)} · ${esc(fmtD(b.cin))} · Amount ${esc(b.amount)}${b.bid ? ` (Booking ID ${esc(b.bid)})` : ""}`).join(" · ")} — ตรวจช่อง Amount ในแท็บ Reservation</p>` : ""}
+    ${all.noAmt ? `<p class="annote">⚠️ ${all.noAmt} การจองในช่วงนี้ยังไม่มียอดเงิน (ช่อง Amount ว่าง) จึงยังไม่ถูกนับในยอดขาย · กด Edit ที่การจองเพื่อใส่ยอด</p>` : ""}
+    <div class="anrow">
+      <section class="ancard"><h2>ยอดขายรายเดือน <small>12 เดือน · Gross = Net + ค่าคอม</small></h2>
+        <div class="bars mbars" role="list">${months.map(x => `<div class="bar-d ${sameDay(startOfMonth(x.m), startOfMonth(today())) ? "today" : ""}" role="listitem" tabindex="0" aria-label="${esc(fmtMonth(x.m))}: Gross ${thb(x.g)}, Net ${thb(x.n)}">
+            <span class="tip"><b>${FLAME} ${esc(fmtMonth(x.m))}</b>Gross ${thb(x.g)} · Net ${thb(x.n)} · ${x.k} คืน</span>
+            <span class="stack" style="height:calc((100% - 34px) * ${(x.g / mx).toFixed(3)})">${x.g ? `<i class="nn" style="height:${(x.n / x.g * 100).toFixed(2)}%"></i><i class="cc" style="height:${(x.c / x.g * 100).toFixed(2)}%"></i>` : ""}</span>
+            <span class="lbl num">${esc(x.m.toLocaleDateString("en-GB", { month:"short" }))}<br>${String(x.m.getFullYear()).slice(2)}</span></div>`).join("")}</div>
+        <div class="bkey"><span><i style="background:var(--fg)"></i>Net</span><span><i style="background:var(--accent)"></i>ค่าคอม</span></div></section>
+      <section class="ancard"><h2>สัดส่วนตามช่องทาง <small>ตามยอด Gross</small></h2>
+        ${chans.length ? `<div class="donutwrap"><div class="donut" style="background:conic-gradient(${stops.join(",")})" role="img" aria-label="สัดส่วนยอดขายตามช่องทาง"><span><b class="num">${thb(all.gross).replace(/\.\d+$/, "")}</b><small>Gross</small></span></div>
+          <ul class="dleg">${chans.map(([k, c]) => `<li><i style="background:${PLAT_COLOR[k] || "#94A3B8"}"></i><span>${esc(PLAT_LABEL[k] || k)}</span><b class="num">${pctf(c.gross / (all.gross || 1) * 100)}</b><small class="num">${thb(c.gross)}</small></li>`).join("")}</ul></div>`
+          : `<div class="empty">ยังไม่มียอดขายในช่วงนี้</div>`}
+        <a class="btn sm" href="#channels" style="align-self:flex-start">วิเคราะห์ช่องทางแบบละเอียด →</a></section>
+    </div>
+    <details class="ancard cmbox"><summary><b>ค่าคอมมิชชั่นแต่ละช่องทาง</b> <span class="muted">${COMM_ROWS.map(([k, l]) => `${l} ${pctf(commPct(k))}`).join(" · ")}</span></summary>
+      <div class="cmgrid">${COMM_ROWS.map(([k, l]) => `<label class="f"><span>${l} (%)</span><input class="inp num" id="cm-${k}" type="number" min="0" max="100" step="0.1" value="${commPct(k)}" ${editable ? "" : "readonly"}></label>`).join("")}</div>
+      ${editable ? `<div class="qa"><button class="btn primary" type="button" id="cmSave" data-act="csave">บันทึกค่าคอม</button><span class="muted" style="font-size:12.5px">บันทึกลงแท็บ Commission ใน Google Sheet</span></div>`
+        : `<p class="muted" style="margin:0;font-size:12.5px">แก้ค่าคอมในแท็บ <b>Commission</b> ของ Google Sheet แล้วกด Refresh (หรือแก้บนเวอร์ชัน claude.ai)</p>`}
+      <div id="cmErr" class="banner err" hidden></div></details>`;
+}
+function renderChannelsPage(){
+  const el = $("#page");
+  if (S.mounted !== "channels") {
+    S.mounted = "channels";
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
+      <div class="phead"><div><h1>วิเคราะห์ช่องทาง</h1><p>เทียบยอดขาย ค่าคอม และยอดสุทธิของแต่ละช่องทาง นับรายได้ตามคืนที่เข้าพักจริงในช่วงที่เลือก ไม่นับการจองที่ยกเลิก</p></div></div>
+      ${anFiltersHTML()}<div id="chwrap"></div></div>`;
+    wireAnFilters(drawChannels);
+  }
+  drawChannels();
+}
+function drawChannels(){
+  const el = $("#chwrap"); if (!el) return;
+  syncVillaFilter();
+  if (!S.resReady) { el.innerHTML = `<div class="empty">Loading bookings…</div>`; return; }
+  const { from, to } = anRange(), { all, by } = analyze(from, to);
+  const rows = Object.entries(by).sort((a, z) => z[1].gross - a[1].gross || z[1].all - a[1].all);
+  const mx = Math.max(1, ...rows.map(([, c]) => c.gross));
+  const tr = (label, c, k) => `<tr>${k ? `<td><span class="chdot" style="background:${PLAT_COLOR[k] || "#94A3B8"}"></span>${esc(label)}</td>` : `<td><b>${label}</b></td>`}
+    <td class="num">${c.bookings}</td><td class="num">${c.nights}</td><td class="num">${thb(c.gross)}</td>
+    <td class="num">${thb(c.comm)}${k ? ` <small class="muted">(${pctf(commPct(k))})</small>` : ""}</td><td class="num"><b>${thb(c.net)}</b></td>
+    <td class="num">${thb(c.adr)}</td><td class="num">${pctf(c.cancelRate)}</td><td class="num">${c.avgLead === null ? "—" : c.avgLead.toFixed(1) + " วัน"}</td></tr>`;
+  el.innerHTML = rows.length ? `
+    <section class="ancard"><h2>ยอดขายต่อช่องทาง <small>${esc(fmtD(from))} – ${esc(fmtD(to))} ${to.getFullYear()}</small></h2>
+      <div class="hbars">${rows.map(([k, c]) => `<div class="hb"><span class="hl"><span class="chdot" style="background:${PLAT_COLOR[k] || "#94A3B8"}"></span>${esc(PLAT_LABEL[k] || k)}</span>
+        <span class="ht"><i class="g" style="width:${(c.gross / mx * 100).toFixed(2)}%"></i><i class="n" style="width:${(c.net / mx * 100).toFixed(2)}%"></i></span>
+        <span class="hv num">${thb(c.net)} <small class="muted">/ ${thb(c.gross)}</small></span></div>`).join("")}</div>
+      <div class="bkey"><span><i style="background:var(--fg)"></i>Net</span><span><i style="background:#CBD5E1"></i>Gross</span></div></section>
+    <section class="ancard"><h2>ตารางเปรียบเทียบ</h2>
+      <div class="scroll"><table class="chtab"><thead><tr><th>ช่องทาง</th><th>จำนวนจอง</th><th>คืน</th><th>Gross</th><th>ค่าคอม</th><th>Net</th><th>ADR</th><th>อัตรายกเลิก</th><th>Lead time เฉลี่ย</th></tr></thead>
+      <tbody>${rows.map(([k, c]) => tr(PLAT_LABEL[k] || k, c, k)).join("")}</tbody><tfoot>${tr("รวม", all, "")}</tfoot></table></div>
+      ${all.noAmt ? `<p class="annote">⚠️ ${all.noAmt} การจองยังไม่มียอดเงิน จึงนับคืนแต่ยังไม่นับยอดขาย</p>` : ""}
+      ${all.bad.length ? `<p class="annote bad">⚠️ ${all.bad.length} การจองมียอดเงินผิดปกติ (เกิน ${thb(MAX_NIGHTLY)}/คืน) ไม่นับในยอดขาย: ${all.bad.map(b => `แถว ${b.row} ${esc(bVillaName(b))}`).join(", ")}</p>` : ""}
+      <p class="muted" style="margin:0;font-size:12.5px">Lead time = จำนวนวันจากวันจองถึงวันเช็คอิน · อัตรายกเลิก = การจองที่ยกเลิก ÷ การจองทั้งหมดที่มีคืนพักในช่วงนี้</p></section>`
+    : `<div class="empty">ไม่มีการจองในช่วงนี้</div>`;
+}
+
 /* ===== Dashboard page: today's numbers | bookings per day (next 14 days) | next arrivals ===== */
 function renderDashboard(){
   const el = $("#page");
   if (S.mounted !== "dashboard") {
     S.mounted = "dashboard";
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
-      <div class="phead"><div><h1>Dashboard</h1><p>Today at a glance, the next two weeks of check-ins, check-outs and stays, and who arrives next.</p></div>
+      <div class="phead"><div><h1>Dashboard</h1><p>ยอดขายและผลการดำเนินงาน นับรายได้ตามคืนที่เข้าพักจริง ไม่นับการจองที่ยกเลิก</p></div>
         <a class="btn" href="#notify">${lineIcon} แจ้ง Check-in / Check-out วันนี้</a>
         <a class="btn" href="#bookings">${ICON.search} ดูการจองทั้งหมด</a></div>
+      ${anFiltersHTML()}
+      <div id="anwrap"></div>
+      <h2 class="dsec">งานวันนี้</h2>
       <div class="dash">
         <section aria-labelledby="dh1"><h2 id="dh1"><span style="display:inline-flex;align-items:center;gap:8px">Today <span class="live"><i></i>LIVE</span></span> <small id="dtoday"></small></h2><div class="stats" id="bstats"></div></section>
         <section class="chartbox" aria-labelledby="dh2"><h2 id="dh2">Bookings per day <small>next 14 days · tap a day to list it</small></h2>
@@ -1765,8 +2009,10 @@ function renderDashboard(){
           <span class="tabs2" role="group" aria-label="Show"><button type="button" data-dtab="live">Today</button><button type="button" data-dtab="next">Next arrivals</button></span></h2>
           <ul class="track" id="btrack"></ul><ul class="arr" id="barr"></ul></section>
       </div></div>`;
+    wireAnFilters(drawAnalytics);
   }
   if (!S.resReady) { $("#bchart").innerHTML = `<div class="muted" style="align-self:center">Loading bookings…</div>`; return; }
+  drawAnalytics();
   const s = todayStats();
   $("#bstats").innerHTML = `
     <button class="stat g" type="button" data-rng="today"><span>Check-ins today</span><b class="num">${s.cin}</b><small>${esc(fmtD(today()))}</small></button>
@@ -2594,6 +2840,7 @@ document.addEventListener("click", e => {
     case "ncopy": copyText($("#nmsg").value, "Message copied"); break;
     case "nday": { const n = +ds.delta, inModal = !!$("#modalRoot").innerHTML; openDayNotice(n === 0 ? today() : addDays(S._nDay || today(), n), inModal ? S._nKey : null, inModal ? S._nKind : null); break; }
     case "nmark": markStay(ds.key, ds.kind, !!ds.undo); break;
+    case "csave": saveCommission(); break;
     case "sync": syncFromSheet(); break;
     case "dosync": doSync(); break;
     case "mclose": closeModal(); break;
