@@ -685,6 +685,34 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .chtab th:first-child,.chtab td:first-child{text-align:left}
 .chtab td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .chtab tfoot td{border-bottom:0;background:var(--surface-2);font-weight:800}
+/* ===== Calendar list view (villa × date) ===== */
+.vtog{display:inline-flex;background:var(--surface-2);border-radius:12px;padding:4px;gap:2px}
+.vtog button{border:0;background:none;font:inherit;font-weight:700;font-size:13px;color:var(--muted);padding:7px 14px;border-radius:9px;cursor:pointer}
+.vtog button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.tlwrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tl{--cw:38px;--nw:200px;width:calc(var(--nw) + var(--cw) * var(--n));min-width:100%}
+.tlr{display:grid;grid-template-columns:var(--nw) calc(var(--cw) * var(--n));border-bottom:1px solid var(--line)}
+.tlr:last-child{border-bottom:0}
+.tln{position:sticky;left:0;z-index:3;background:var(--surface);border-right:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;font-size:13px;font-weight:700;line-height:1.25}
+.tln a{color:var(--fg);text-decoration:none;overflow-wrap:anywhere} .tln a:hover{color:var(--accent);text-decoration:underline}
+.tln small{font-size:11px;color:var(--warn);font-weight:700}
+.tlwarn{font-size:11px;color:#B91C1C;font-weight:800}
+.tlr.unk .tln{background:#FFFBEB}
+.tlc{position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw))}
+.tlc > i{border-right:1px solid #EEF2F6}
+.tlc > i.we{background:#F8FAFC} .tlc > i.td{background:#FEF2F2;box-shadow:inset 2px 0 0 var(--accent)}
+.tlh{position:sticky;top:0;z-index:4;background:var(--surface)}
+.tlh .tln{z-index:5;color:var(--muted);font-size:12px}
+.tlh .tlc span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;font-size:10.5px;color:var(--muted);font-weight:700;border-right:1px solid #EEF2F6;line-height:1.1}
+.tlh .tlc span b{font-size:13px;color:var(--fg);font-family:var(--f-head)}
+.tlh .tlc span.we{background:#F8FAFC} .tlh .tlc span.td{background:var(--accent);color:#fff} .tlh .tlc span.td b{color:#fff}
+.tlb{position:absolute;height:22px;border:0;border-radius:6px;padding:0 6px;font:inherit;font-size:11.5px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;z-index:2;box-shadow:0 1px 2px rgba(15,23,42,.15)}
+.tlb:hover{filter:brightness(1.08);z-index:3}
+.tlb:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.tlb.cl{border-top-left-radius:0;border-bottom-left-radius:0} .tlb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.tlb.x{background:repeating-linear-gradient(45deg,#CBD5E1 0 4px,#F1F5F9 4px 8px)!important;color:#64748B!important;text-decoration:line-through}
+.tlb.clash{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+@media (max-width:640px){.tl{--cw:32px;--nw:120px}.tln{font-size:12px;padding:6px 8px}}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -864,6 +892,8 @@ const S = {
   bq: "", bPlat: "", bStatus: "", rng: "today", bDateBy: "stay", bFrom: "", bTo: "", calMonth: startOfMonth(today()), selDay: null,
   // sales analytics filters (Dashboard + Channel analysis) and commission % per channel
   an: { preset:"month", from:"", to:"", villa:"", plat:"" }, comm: {}, commLoaded: false,
+  calView: ls.get("calView") === "list" ? "list" : "grid", // Calendar: month grid or villa × date list
+
   mounted: ""
 };
 let db = null, user = null, mcpP = null;
@@ -2069,13 +2099,93 @@ function renderCalendarPage(){
   if (S.mounted !== "calendar") {
     S.mounted = "calendar";
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
-      <div class="phead"><div><h1>Calendar</h1><p>Each day shows how many villas check in, check out and stay. Click a day to see the villas.</p></div></div>
+      <div class="phead"><div><h1>Calendar</h1><p id="calsub"></p></div>
+        <div class="vtog" role="group" aria-label="มุมมอง"><button type="button" data-calview="grid">ปฏิทิน</button><button type="button" data-calview="list">ตาราง (List)</button></div></div>
       ${bookingToolbar(false)}<div id="cwrap"></div></div>`;
     wireBookingToolbar(drawCalendar);
   }
   drawCalendar();
 }
-function drawCalendar(){ const w = $("#cwrap"); if (w) renderCal(w, S.res.filter(b => bookingPass(b, true)), { month:S.calMonth, sel:S.selDay, scope:"main" }); }
+function drawCalendar(){
+  const w = $("#cwrap"); if (!w) return;
+  const list = S.res.filter(b => bookingPass(b, true));
+  document.querySelectorAll("[data-calview]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.calview === S.calView)));
+  const sub = $("#calsub");
+  if (S.calView === "list") {
+    if (sub) sub.textContent = "แต่ละแถวคือวิลล่า แต่ละคอลัมน์คือวันที่ แถบสีคือการจองตั้งแต่วันเช็คอินถึงวันเช็คเอาท์ สีบอกช่องทางที่จองมา";
+    renderTimeline(w, list, S.calMonth);
+  } else {
+    if (sub) sub.textContent = "Each day shows how many villas check in, check out and stay. Click a day to see the villas.";
+    renderCal(w, list, { month:S.calMonth, sel:S.selDay, scope:"main" });
+  }
+}
+/* ----- Calendar list view: one row per villa, one column per day, a coloured bar per booking ----- */
+// Bars start halfway through the check-in day and end halfway through the check-out day, as on a hotel front-desk chart,
+// so a guest leaving and the next arriving on the same day sit side by side. Colour = booking channel.
+const TL_COLOR = { airbnb:"#EF4444", booking:"#1D4ED8", trip:"#38BDF8", agoda:"#7C3AED", direct:"#16A34A", other:"#64748B" };
+const TL_INK = { airbnb:"#fff", booking:"#fff", trip:"#0C4A6E", agoda:"#fff", direct:"#fff", other:"#fff" };
+function renderTimeline(el, list, month){
+  if (!S.resReady) { el.innerHTML = `<div class="empty">Loading bookings…</div>`; return; }
+  const first = new Date(month.getFullYear(), month.getMonth(), 1), n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const end = addDays(first, n), t = today();
+  const days = Array.from({ length:n }, (_, i) => addDays(first, i));
+  const inMonth = list.filter(b => b.cin && (b.cout || addDays(b.cin, 1)) > first && b.cin < end);
+  // rows: every villa with a booking this month (by name), then bookings whose room is not known yet
+  const rows = new Map();
+  inMonth.forEach(b => {
+    const v = b.villaId && S.vmap.get(b.villaId);
+    const key = v ? "v:" + v.villa_id : "x:" + (b.sheetVilla || "?");
+    if (!rows.has(key)) rows.set(key, { name: v ? vName(v) : (b.sheetVilla || "Not linked"), id: v ? v.villa_id : "", unknown: !v, items: [] });
+    rows.get(key).items.push(b);
+  });
+  const sorted = [...rows.values()].sort((a, z) => (a.unknown - z.unknown) || a.name.localeCompare(z.name));
+  let clashes = 0;
+  const rowHtml = r => {
+    // lanes: bookings that overlap in the same villa go on separate lines and are flagged as a double booking
+    const items = r.items.slice().sort((a, z) => a.cin - z.cin), lanes = [];
+    items.forEach(b => {
+      const out = b.cout || addDays(b.cin, 1);
+      let l = lanes.findIndex(e => e <= b.cin); if (l < 0) { l = lanes.length; lanes.push(out); } else lanes[l] = out;
+      b._lane = l;
+    });
+    const live = items.filter(b => !isCancelled(b));
+    const clash = new Set();
+    if (!r.unknown) live.forEach((a, i) => live.slice(i + 1).forEach(z => { if (a.cin < (z.cout || z.cin) && z.cin < (a.cout || a.cin)) { clash.add(a.key); clash.add(z.key); } }));
+    if (clash.size) clashes++;
+    const bars = items.map(b => {
+      const out = b.cout || addDays(b.cin, 1);
+      const s = (b.cin - first) / DAY + .5, e = (out - first) / DAY + .5;
+      const cs = Math.max(0, s), ce = Math.min(n, e);
+      if (ce <= cs) return "";
+      const pk = b.pkey || "other", cx = isCancelled(b);
+      const tip = `${r.name} · ${b.platform || ""} · ${b.guest || "Guest"} · ${fmtD(b.cin)} → ${fmtD(b.cout)}${b.amount ? " · " + fmtAmt(b.amount) : ""}${b.status ? " · " + b.status : ""}${clash.has(b.key) ? " · ⚠️ จองซ้อนวัน" : ""}`;
+      return `<button type="button" class="tlb ${cx ? "x" : ""} ${clash.has(b.key) ? "clash" : ""} ${s < 0 ? "cl" : ""} ${e > n ? "cr" : ""}" data-tlkey="${esc(b.key)}"
+        style="left:calc(var(--cw) * ${cs});width:calc(var(--cw) * ${ce - cs} - 2px);top:${4 + b._lane * 26}px;background:${TL_COLOR[pk] || TL_COLOR.other};color:${TL_INK[pk] || "#fff"}"
+        title="${esc(tip)}" aria-label="${esc(tip)}">${esc(b.guest || b.platform || "")}</button>`;
+    }).join("");
+    const h = 8 + Math.max(1, lanes.length) * 26;
+    return `<div class="tlr${r.unknown ? " unk" : ""}">
+      <div class="tln">${r.id ? `<a href="#villa-${esc(r.id)}">${esc(r.name)}</a>` : `<span>${esc(r.name)}</span><small>ยังไม่ระบุห้อง</small>`}${clash.size ? `<span class="tlwarn" title="มีการจองซ้อนวันในวิลล่านี้">⚠️ ซ้อน</span>` : ""}</div>
+      <div class="tlc" style="height:${h}px">${days.map(d => `<i class="${d.getDay() === 0 || d.getDay() === 6 ? "we" : ""} ${sameDay(d, t) ? "td" : ""}"></i>`).join("")}${bars}</div></div>`;
+  };
+  const body = sorted.map(rowHtml).join("");
+  el.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
+    <div class="calhead"><h2>${esc(fmtMonth(month))}</h2>
+      <button class="btn sm" type="button" data-cal="-1" data-scope="main" aria-label="Previous month">‹</button>
+      <button class="btn sm" type="button" data-cal="0" data-scope="main">Today</button>
+      <button class="btn sm" type="button" data-cal="1" data-scope="main" aria-label="Next month">›</button></div>
+    <div class="legend">${[["airbnb","Airbnb"],["booking","Booking"],["trip","Trip"],["agoda","Agoda"],["direct","Direct"],["other","อื่นๆ"]].map(([k, l]) => `<span><i style="background:${TL_COLOR[k]}"></i>${l}</span>`).join("")}
+      <span><i style="background:repeating-linear-gradient(45deg,#CBD5E1 0 3px,#fff 3px 6px)"></i>ยกเลิก</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 2px var(--accent)"></i>จองซ้อนวัน</span>
+      <span class="muted">${sorted.length} วิลล่า · ${inMonth.length} การจอง</span></div>
+    ${clashes ? `<p class="annote bad">⚠️ มีการจองซ้อนวันกันใน ${clashes} วิลล่า (แถบที่มีกรอบแดง) · ชี้ที่แถบเพื่อดูรายละเอียด</p>` : ""}
+    ${sorted.length ? `<div class="tlwrap"><div class="tl" style="--n:${n}">
+      <div class="tlr tlh"><div class="tln">วิลล่า</div><div class="tlc">${days.map(d => `<span class="${d.getDay() === 0 || d.getDay() === 6 ? "we" : ""} ${sameDay(d, t) ? "td" : ""}"><b>${d.getDate()}</b>${esc(d.toLocaleDateString("en-GB", { weekday:"short" }).slice(0, 2))}</span>`).join("")}</div></div>
+      ${body}</div></div>` : `<div class="empty">ไม่มีการจองในเดือนนี้</div>`}</div>`;
+  // open on today's column (two days of context to its left) when today is in this month
+  const wrap = el.querySelector(".tlwrap"), ti = days.findIndex(d => sameDay(d, t));
+  if (wrap && ti > 2) { const cw = parseFloat(getComputedStyle(wrap.querySelector(".tl")).getPropertyValue("--cw")) || 38; wrap.scrollLeft = (ti - 2) * cw; }
+}
 const BAR_PLAT = { airbnb:"Airbnb", booking:"Booking", agoda:"Agoda", trip:"Trip", direct:"Direct", other:"Other" };
 // Popup for one calendar day: villas checking in, checking out and staying, with counts. The day's full list stays under the calendar.
 function openDayPop(d, scope){
@@ -2790,6 +2900,8 @@ document.addEventListener("click", e => {
   if (ds.notify) { const b = S.res.find(x => x.key === ds.key); if (b) openDayNotice(ds.notify === "in" ? b.cin : (b.cout || b.cin), b.key, ds.notify); return; }
   if (ds.dayn) { openDayNotice(new Date(+ds.dayn)); return; }
   if (ds.dtab) { S.dashTab = ds.dtab; drawDash(); return; }
+  if (ds.calview) { S.calView = ds.calview; ls.set("calView", S.calView); drawCalendar(); return; }
+  if (ds.tlkey) { openBookingForm(ds.tlkey); return; }
   if (ds.bday) {
     // chart bar: list that day's check-ins, check-outs and stays below
     S.rng = "custom"; S.bDateBy = "stay"; S.bFrom = S.bTo = ds.bday;
