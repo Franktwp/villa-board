@@ -712,6 +712,7 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .tlb.cl{border-top-left-radius:0;border-bottom-left-radius:0} .tlb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .tlb.x{background:repeating-linear-gradient(45deg,#CBD5E1 0 4px,#F1F5F9 4px 8px)!important;color:#64748B!important;text-decoration:line-through}
 .tlb.clash{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.tlb.auto{outline:2px dashed rgba(255,255,255,.95);outline-offset:-4px}
 @media (max-width:640px){.tl{--cw:32px;--nw:120px}.tln{font-size:12px;padding:6px 8px}}
 /* room for the floating Add booking button; keep toasts above it */
 main .wrap{padding-bottom:96px}
@@ -1109,6 +1110,14 @@ function resolveBookings(){
     if (set && set.size === 1) { b.villaId = [...set][0]; b.linkHow = "name"; return; }
     b.villaId = null; b.linkHow = "";
     if (set && set.size > 1) { b.cands = [...set]; b.linkHow = "ambiguous"; }
+  });
+  // Shared-name bookings: put each in the first of its candidate rooms that is free on those dates
+  // (earliest check-in first), so it shows in that room's row. Marked "auto" until someone picks the room with Edit.
+  const busy = id => S.res.filter(x => x.villaId === id && !isCancelled(x) && x.cin);
+  const overlaps = (a, z) => a.cin < (z.cout || addDays(z.cin, 1)) && z.cin < (a.cout || addDays(a.cin, 1));
+  S.res.filter(b => b.cands && b.cin).sort((a, z) => a.cin - z.cin).forEach(b => {
+    const free = b.cands.find(id => isCancelled(b) || !busy(id).some(x => overlaps(b, x)));
+    b.villaId = free || b.cands[0]; b.linkHow = "auto"; b.autoClash = !free;
   });
 }
 // Name shown for a booking's villa; a booking whose room is unknown says so.
@@ -1626,7 +1635,7 @@ function bookingRow(b, d, opt = {}){
   const st = d ? stateOf(b, d) : "";
   const tag = st === "in" ? `<span class="pill in">Check-in</span>` : st === "out" ? `<span class="pill out">Check-out</span>` : st === "stay" ? `<span class="pill stay">Staying</span>` : "";
   const v = b.villaId && S.vmap.get(b.villaId);
-  const name = v ? `${ICON.home}<a href="#villa-${esc(v.villa_id)}">${hl(vName(v), S.bq)}</a> <span class="mono muted">${esc(v.villa_id)}</span>` : b.cands ? `${ICON.home}<b>${hl(b.sheetVilla || "", S.bq)}</b> <span class="unl">· ยังไม่ระบุห้อง (${b.cands.length} ห้องใช้ชื่อนี้) · กด Edit เพื่อเลือกห้อง</span>`
+  const name = v ? `${ICON.home}<a href="#villa-${esc(v.villa_id)}">${hl(vName(v), S.bq)}</a> <span class="mono muted">${esc(v.villa_id)}</span>${b.linkHow === "auto" ? ` <span class="unl">· จัดห้องอัตโนมัติ (ชื่อ “${esc(b.sheetVilla)}” ใช้ร่วม ${b.cands.length} ห้อง) · กด Edit เพื่อยืนยันห้อง</span>` : ""}` : b.cands ? `${ICON.home}<b>${hl(b.sheetVilla || "", S.bq)}</b> <span class="unl">· ยังไม่ระบุห้อง (${b.cands.length} ห้องใช้ชื่อนี้) · กด Edit เพื่อเลือกห้อง</span>`
     : `${ICON.home}<span class="unl">Not linked to a villa</span>`;
   const tag2 = opt.tag || tag;
   const linkBtn = b.pending ? "" : `<button class="btn sm" type="button" data-bedit="${esc(b.key)}" title="Edit or add details to this booking">${ICON.edit} Edit</button>`;
@@ -2159,8 +2168,8 @@ function renderTimeline(el, list, month){
       const cs = Math.max(0, s), ce = Math.min(n, e);
       if (ce <= cs) return "";
       const pk = b.pkey || "other", cx = isCancelled(b);
-      const tip = `${r.name} · ${b.platform || ""} · ${b.guest || "Guest"} · ${fmtD(b.cin)} → ${fmtD(b.cout)}${b.amount ? " · " + fmtAmt(b.amount) : ""}${b.status ? " · " + b.status : ""}${clash.has(b.key) ? " · ⚠️ จองซ้อนวัน" : ""}`;
-      return `<button type="button" class="tlb ${cx ? "x" : ""} ${clash.has(b.key) ? "clash" : ""} ${s < 0 ? "cl" : ""} ${e > n ? "cr" : ""}" data-tlkey="${esc(b.key)}"
+      const tip = `${r.name} · ${b.platform || ""} · ${b.guest || "Guest"} · ${fmtD(b.cin)} → ${fmtD(b.cout)}${b.amount ? " · " + fmtAmt(b.amount) : ""}${b.status ? " · " + b.status : ""}${clash.has(b.key) ? " · ⚠️ จองซ้อนวัน" : ""}${b.linkHow === "auto" ? ` · จัดห้องอัตโนมัติ (ชื่อในชีต “${b.sheetVilla}”) กดเพื่อยืนยันห้อง` : ""}`;
+      return `<button type="button" class="tlb ${cx ? "x" : ""} ${b.linkHow === "auto" ? "auto" : ""} ${clash.has(b.key) ? "clash" : ""} ${s < 0 ? "cl" : ""} ${e > n ? "cr" : ""}" data-tlkey="${esc(b.key)}"
         style="left:calc(var(--cw) * ${cs});width:calc(var(--cw) * ${ce - cs} - 2px);top:${4 + b._lane * 26}px;background:${TL_COLOR[pk] || TL_COLOR.other};color:${TL_INK[pk] || "#fff"}"
         title="${esc(tip)}" aria-label="${esc(tip)}">${esc(b.guest || b.platform || "")}</button>`;
     }).join("");
@@ -2178,6 +2187,7 @@ function renderTimeline(el, list, month){
     <div class="legend">${[["airbnb","Airbnb"],["booking","Booking"],["trip","Trip"],["agoda","Agoda"],["direct","Direct"],["other","อื่นๆ"]].map(([k, l]) => `<span><i style="background:${TL_COLOR[k]}"></i>${l}</span>`).join("")}
       <span><i style="background:repeating-linear-gradient(45deg,#CBD5E1 0 3px,#fff 3px 6px)"></i>ยกเลิก</span>
       <span><i style="background:#fff;box-shadow:inset 0 0 0 2px var(--accent)"></i>จองซ้อนวัน</span>
+      <span><i style="background:#64748B;outline:1.5px dashed #fff;outline-offset:-3px"></i>จัดห้องอัตโนมัติ (ชื่อห้องในชีตใช้ร่วมกัน)</span>
       <span class="muted">${sorted.length} วิลล่า · ${inMonth.length} การจอง</span></div>
     ${clashes ? `<p class="annote bad">⚠️ มีการจองซ้อนวันกันใน ${clashes} วิลล่า (แถบที่มีกรอบแดง) · ชี้ที่แถบเพื่อดูรายละเอียด</p>` : ""}
     ${sorted.length ? `<div class="tlwrap"><div class="tl" style="--n:${n}">
@@ -2602,7 +2612,8 @@ async function saveBooking(){
   // a listing name several rooms share (e.g. one Booking.com name for all Mama's rooms) would lose the room,
   // so in that case the sheet gets the room's own name ("2A Mama")
   const shared = listing && S.villas.some(o => o.villa_id !== v.villa_id && (o.listings || []).some(l => platKey(l.platform) === pk && norm(l.property_name) === norm(listing.property_name)));
-  const sheetVilla = eb && eb.sheetVilla && eb.villaId === v.villa_id && eb.platform === d.platform ? eb.sheetVilla : (listing && !shared ? listing.property_name : vName(v));
+  // an auto-placed booking (shared name) gets the confirmed room's own name written to the sheet
+  const sheetVilla = eb && eb.sheetVilla && eb.villaId === v.villa_id && eb.platform === d.platform && eb.linkHow !== "auto" ? eb.sheetVilla : (listing && !shared ? listing.property_name : vName(v));
   const bid = d.bid || (eb && eb.bid) || ("VB" + isoDate(today()).replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
   const row = [d.platform, sheetVilla, d.booked, d.cin, d.cout, d.amount ? Number(d.amount) : "", d.guest, d.guests ? Number(d.guests) : "", bid, d.status, d.note];
   const err = $("#bErr"); err.hidden = true;
