@@ -1097,7 +1097,8 @@ function resolveBookings(){
       add(byPlat, platKey(l.platform) + "|" + k, v.villa_id);
       add(byAny, k, v.villa_id);
     });
-    [v.villa_name, v.internal_name, v.short_name].forEach(n => { const k = norm(n); if (k) add(byAny, k, v.villa_id); });
+    // also the name shown on the site (the sheet's Short Name, e.g. "2A Mama"), which villas saved on claude.ai don't carry
+    [v.villa_name, v.internal_name, v.short_name, vName(v)].forEach(n => { const k = norm(n); if (k) add(byAny, k, v.villa_id); });
   });
   S.res.forEach(b => {
     b.cands = null;
@@ -2135,7 +2136,7 @@ function renderTimeline(el, list, month){
   inMonth.forEach(b => {
     const v = b.villaId && S.vmap.get(b.villaId);
     const key = v ? "v:" + v.villa_id : "x:" + (b.sheetVilla || "?");
-    if (!rows.has(key)) rows.set(key, { name: v ? vName(v) : (b.sheetVilla || "Not linked"), id: v ? v.villa_id : "", unknown: !v, items: [] });
+    if (!rows.has(key)) rows.set(key, { name: v ? vName(v) : (b.sheetVilla || "Not linked"), id: v ? v.villa_id : "", unknown: !v, amb: !v && !!b.cands, items: [] });
     rows.get(key).items.push(b);
   });
   const sorted = [...rows.values()].sort((a, z) => (a.unknown - z.unknown) || a.name.localeCompare(z.name));
@@ -2165,7 +2166,7 @@ function renderTimeline(el, list, month){
     }).join("");
     const h = 8 + Math.max(1, lanes.length) * 26;
     return `<div class="tlr${r.unknown ? " unk" : ""}">
-      <div class="tln">${r.id ? `<a href="#villa-${esc(r.id)}">${esc(r.name)}</a>` : `<span>${esc(r.name)}</span><small>ยังไม่ระบุห้อง</small>`}${clash.size ? `<span class="tlwarn" title="มีการจองซ้อนวันในวิลล่านี้">⚠️ ซ้อน</span>` : ""}</div>
+      <div class="tln">${r.id ? `<a href="#villa-${esc(r.id)}">${esc(r.name)}</a>` : `<span>${esc(r.name)}</span><small>${r.amb ? "ยังไม่ระบุห้อง" : "ยังไม่ผูกกับวิลล่า"}</small>`}${clash.size ? `<span class="tlwarn" title="มีการจองซ้อนวันในวิลล่านี้">⚠️ ซ้อน</span>` : ""}</div>
       <div class="tlc" style="height:${h}px">${days.map(d => `<i class="${d.getDay() === 0 || d.getDay() === 6 ? "we" : ""} ${sameDay(d, t) ? "td" : ""}"></i>`).join("")}${bars}</div></div>`;
   };
   const body = sorted.map(rowHtml).join("");
