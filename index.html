@@ -894,6 +894,7 @@ const S = {
   // sales analytics filters (Dashboard + Channel analysis) and commission % per channel
   an: { preset:"month", from:"", to:"", villa:"", plat:"" }, comm: {}, commLoaded: false,
   calView: ls.get("calView") === "list" ? "list" : "grid", // Calendar: month grid or villa × date list
+  nb: { day: null, shift: ls.get("nbShift") || "กะเช้า", time: ls.get("nbTime") || "00:00-18:00" }, // "today's new bookings" report
 
   mounted: ""
 };
@@ -1821,7 +1822,7 @@ function renderBookings(){
     S.mounted = "bookings";
     el.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
       <div class="phead"><div><h1>Booking</h1><p>Check-ins and check-outs from the Google Sheet's Reservation tab, linked to villas by Villa ID.</p></div>
-        <button class="btn" type="button" data-act="ntoday">${lineIcon} แจ้ง Check-in / Check-out วันนี้</button></div>
+        <button class="btn" type="button" data-act="nbtoday">${lineIcon} แจ้งการจองวันนี้</button></div>
       ${bookingToolbar(true)}<div id="blist"></div></div>`;
     wireBookingToolbar(drawBookings);
   }
@@ -2734,6 +2735,57 @@ function dayNoticeText(d, onlyKey){
     outs.length ? outs.map(b => block(b, "out")).join("\n\n") : "NO Have"
   ].join("\n");
 }
+/* ----- "แจ้งการจองวันนี้": the bookings made on one day (by Booking Date), grouped by channel -----
+   กะเช้า 08/12/26 / 00:00-18:00 / 🟥 Airbnb / 🟦 Booking / 🟩 Trips / 🟨 Agoda — each villa once, with its stays under it
+   and the booking's note in brackets — then ✅ รวม N จอง. A channel with nothing shows "-". Cancelled bookings are left out. */
+const NB_CH = [["airbnb","🟥 Airbnb"],["booking","🟦 Booking"],["trip","🟩 Trips"],["agoda","🟨 Agoda"]];
+const NB_EXTRA = { direct:"⬜ Direct", other:"⬜ Other" };
+function stayRange(a, z){
+  if (!a) return "";
+  if (!z) return `${a.getDate()} ${a.toLocaleDateString("en-GB", { month:"short" })} ${a.getFullYear()}`;
+  const m = d => d.toLocaleDateString("en-GB", { month:"short" });
+  if (a.getFullYear() === z.getFullYear() && a.getMonth() === z.getMonth()) return `${a.getDate()}-${z.getDate()} ${m(z)} ${z.getFullYear()}`;
+  if (a.getFullYear() === z.getFullYear()) return `${a.getDate()} ${m(a)}-${z.getDate()} ${m(z)} ${z.getFullYear()}`;
+  return `${a.getDate()} ${m(a)} ${a.getFullYear()}-${z.getDate()} ${m(z)} ${z.getFullYear()}`;
+}
+function newBookingsOn(d){ return S.res.filter(b => b.bookedAt && sameDay(b.bookedAt, d) && !isCancelled(b)); }
+function newBookingsText(d){
+  const list = newBookingsOn(d);
+  const dd = [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, "0")).join("/") + "/" + String(d.getFullYear()).slice(2);
+  const block = items => {
+    if (!items.length) return "-";
+    const byVilla = new Map();
+    items.slice().sort((a, z) => (a.cin || 0) - (z.cin || 0)).forEach(b => { const n = bVillaName(b); if (!byVilla.has(n)) byVilla.set(n, []); byVilla.get(n).push(b); });
+    return [...byVilla.entries()].map(([n, bs]) => ["-" + n, ...bs.map(b => stayRange(b.cin, b.cout) + (b.note ? ` (${b.note})` : ""))].join("\n")).join("\n\n");
+  };
+  const parts = NB_CH.map(([k, label]) => label + "\n" + block(list.filter(b => (b.pkey || "other") === k)));
+  Object.entries(NB_EXTRA).forEach(([k, label]) => { const its = list.filter(b => (b.pkey || "other") === k); if (its.length) parts.push(label + "\n" + block(its)); });
+  return [`${S.nb.shift} ${dd}`.trim(), S.nb.time, "", parts.join("\n\n"), "", `✅ รวม ${list.length} จอง`].filter((x, i) => i !== 1 || x).join("\n");
+}
+function openNewBookings(){
+  const d = S.nb.day || today(), list = newBookingsOn(d);
+  openModal(`
+    <header><h2>แจ้งการจอง${sameDay(d, today()) ? "วันนี้" : " " + esc(dLong(d))}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close" style="margin-left:auto">✕</button></header>
+    <div class="mb">
+      <div class="qa" style="align-items:center"><label for="nbdate" class="muted" style="font-size:13px">วันที่จอง</label>
+        <input class="inp" id="nbdate" type="date" value="${isoDate(d)}" style="max-width:190px">
+        <button class="btn sm" type="button" data-act="nbday" data-delta="-1" aria-label="วันก่อน">‹</button>
+        <button class="btn sm" type="button" data-act="nbday" data-delta="0">Today</button>
+        <button class="btn sm" type="button" data-act="nbday" data-delta="1" aria-label="วันถัดไป">›</button></div>
+      <div class="qa" style="align-items:center"><label for="nbshift" class="muted" style="font-size:13px">หัวข้อ</label>
+        <input class="inp" id="nbshift" value="${esc(S.nb.shift)}" style="max-width:140px" aria-label="ชื่อกะ">
+        <input class="inp" id="nbtime" value="${esc(S.nb.time)}" style="max-width:150px" aria-label="ช่วงเวลา"></div>
+      <p class="muted" style="margin:0;font-size:13px">การจองที่ทำเข้ามาในวันที่ ${esc(dLong(d))} (ตามช่อง Booking Date) ${list.length} รายการ ไม่นับที่ยกเลิก · ในชีตไม่มีเวลาที่จอง ช่วงเวลาในหัวข้อจึงเป็นข้อความที่แก้เองได้</p>
+      <div class="f"><label for="nmsg">Message (edit before sending)</label><textarea class="inp msg" id="nmsg" style="min-height:320px">${esc(newBookingsText(d))}</textarea></div>
+    </div>
+    <footer><a class="btn line l" href="${LINE_HOME}" target="_blank" rel="noopener" data-copymsg="1">${lineIcon} Copy &amp; open LINE</a><button class="btn primary" type="button" data-act="ncopy">${ICON.copy} Copy message</button></footer>`, false);
+  $("#nbdate").addEventListener("change", e => { const x = parseDate(e.target.value); if (x) { S.nb.day = x; openNewBookings(); } });
+  ["nbshift","nbtime"].forEach(id => $("#" + id).addEventListener("input", () => {
+    S.nb.shift = $("#nbshift").value; S.nb.time = $("#nbtime").value; ls.set("nbShift", S.nb.shift); ls.set("nbTime", S.nb.time);
+    $("#nmsg").value = newBookingsText(S.nb.day || today());
+  }));
+}
+
 /* ----- notices per owner: every villa of one owner in one message ----- */
 // Owner = the villa's LINE group name (the Linegroup column), else its group link. Villas with neither stand alone.
 // The name comes first: two groups typed with the same link by mistake still get separate cards.
@@ -2959,6 +3011,8 @@ document.addEventListener("click", e => {
     case "add": openForm(null); break;
     case "badd": openBookingForm(null); break;
     case "ntoday": openDayNotice(today()); break;
+    case "nbtoday": S.nb.day = today(); openNewBookings(); break;
+    case "nbday": { const n = +ds.delta; S.nb.day = n === 0 ? today() : addDays(S.nb.day || today(), n); openNewBookings(); break; }
     case "ftoggle": { const tb = t.closest(".toolbar"); const open = tb.classList.toggle("open"); t.setAttribute("aria-expanded", String(open)); break; }
     case "bsave": saveBooking(); break;
     case "ncopy": copyText($("#nmsg").value, "Message copied"); break;
