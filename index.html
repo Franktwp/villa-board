@@ -712,6 +712,8 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .tlb.cl{border-top-left-radius:0;border-bottom-left-radius:0} .tlb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .tlb.x{background:repeating-linear-gradient(45deg,#CBD5E1 0 4px,#F1F5F9 4px 8px)!important;color:#64748B!important;text-decoration:line-through}
 .tlb.clash{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.sub.lg{display:flex;align-items:center;gap:4px;color:#06A13A;font-weight:600}.sub.lg svg{width:13px;height:13px;flex:none}.sub.lg.none{color:var(--muted,#94a3b8);font-weight:500;font-style:italic}
+.tln .tlg{display:block;color:#06A13A;font-size:11.5px;font-weight:600;line-height:1.25}
 .tlb.auto{outline:2px dashed rgba(255,255,255,.95);outline-offset:-4px}
 @media (max-width:640px){.tl{--cw:32px;--nw:120px}.tln{font-size:12px;padding:6px 8px}}
 /* room for the floating Add booking button; keep toasts above it */
@@ -1232,8 +1234,12 @@ const platBadge = p => { const k = platKey(p) || "other"; return `<span class="p
 function villaPlats(v){ return [...new Set((v.listings || []).map(l => platKey(l.platform) || "other"))]; }
 const platBadges = v => { const ks = villaPlats(v); return ks.length ? `<div class="pbs">${ks.map(k => `<span class="pb ${k}">${esc(PLAT_LABEL[k])}</span>`).join("")}</div>` : `<span class="muted">—</span>`; };
 // Display name: the sheet's "Short Name" when the team set one (keeps look-alike rooms apart, e.g. "2A Mama"),
-// else the villa's saved name.
-const vName = v => { if (!v) return ""; const sv = sheetVillaFor(v); return (sv && sv.short_name) || v.internal_name || v.villa_name || v.villa_id; };
+// else the full name in the sheet's Airbnb column (the team names villas there), else the villa's saved name.
+const airbnbName = v => { const l = ((v && v.listings) || []).find(x => platKey(x.platform) === "airbnb"); return (l && String(l.property_name || "").trim()) || ""; };
+const vName = v => { if (!v) return ""; const sv = sheetVillaFor(v); return (sv && sv.short_name) || airbnbName(sv) || airbnbName(v) || v.internal_name || v.villa_name || v.villa_id; };
+// The villa's LINE group name (sheet's Linegroup column first)
+const vGroup = v => (v ? ownerOf(v).line_group : "") || "";
+const vGroupTag = (v, q) => { const g = vGroup(v); return g ? `<span class="sub lg">${lineIcon} ${q === undefined ? esc(g) : hl(g, q)}</span>` : `<span class="sub lg none">ยังไม่มีกลุ่ม LINE</span>`; };
 const initials = n => (String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("") || "?").toUpperCase();
 const lineIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8.1-6C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>`;
 const ICON = {
@@ -1271,7 +1277,6 @@ function sheetLineIndex(){
   if (_lineSrc === S.sheetVillaRows) return _lineIdx;
   const m = new Map();
   mapSheetRows(S.sheetVillaRows).forEach(sv => {
-    if (!sv.owner.line_link && !sv.owner.line_group && !sv.short_name) return;
     (sv.source.keys || [sv.source.key]).forEach(k => { if (k && !m.has("k:" + k)) m.set("k:" + k, sv); });
     sv.listings.forEach(l => { const n = norm(l.property_name); if (n && !m.has("n:" + n)) m.set("n:" + n, sv); });
   });
@@ -1449,11 +1454,10 @@ function drawVillaTable(){
   t.innerHTML = `<div class="tcard"><div class="tscroll"><table class="vt">
     <thead><tr>${th("villa_id","Villa ID")}${th("villa_name","Villa Name")}${th("room_number","Room No.")}<th>Rooms</th><th>Max Guests</th><th>Booking Platforms</th><th>Owner</th><th>Housekeeper</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
     <tbody>${rows.map(v => {
-      const sub = v.villa_name && v.villa_name !== vName(v) ? v.villa_name : "";
       const occ = occupied(v.villa_id);
       return `<tr>
         <td class="mono">${hl(v.villa_id, q)}</td>
-        <td><a class="vn" href="#villa-${esc(v.villa_id)}">${hl(vName(v), q)}</a>${sub ? `<span class="sub">${hl(sub, q)}</span>` : ""}</td>
+        <td><a class="vn" href="#villa-${esc(v.villa_id)}">${hl(vName(v), q)}</a>${vGroupTag(v, q)}</td>
         <td class="num">${v.room_number ? hl(v.room_number, q) : '<span class="muted">—</span>'}</td>
         <td class="num c">${v.rooms ?? '<span class="muted">—</span>'}</td>
         <td class="num c">${v.max_guests ?? '<span class="muted">—</span>'}</td>
@@ -1468,13 +1472,12 @@ function drawVillaTable(){
         </div></td></tr>`;
     }).join("")}</tbody></table>
     <div class="vcards">${rows.map(v => {
-      const sub = v.villa_name && v.villa_name !== vName(v) ? v.villa_name : "";
       const facts = [v.room_number ? "Room " + v.room_number : "", v.rooms != null ? v.rooms + " rooms" : "", v.max_guests != null ? v.max_guests + " guests" : ""].filter(Boolean).join(" · ");
-      const people = [v.owner && v.owner.name ? "Owner: " + v.owner.name : (v.owner && v.owner.line_group ? "LINE: " + v.owner.line_group : ""), v.housekeeper && v.housekeeper.name ? "Housekeeper: " + v.housekeeper.name : ""].filter(Boolean).join(" · ");
+      const people = [v.owner && v.owner.name ? "Owner: " + v.owner.name : "", v.housekeeper && v.housekeeper.name ? "Housekeeper: " + v.housekeeper.name : ""].filter(Boolean).join(" · ");
       return `<a class="vcard" href="#villa-${esc(v.villa_id)}">
         <span class="top"><span class="mono muted">${hl(v.villa_id, q)}</span>${stBadge(v.status)}${occupied(v.villa_id) ? '<span class="pill stay">Occupied</span>' : ""}<span class="go" aria-hidden="true">›</span></span>
         <b>${hl(vName(v), q)}</b>
-        ${sub ? `<span class="sub">${hl(sub, q)}</span>` : ""}
+        ${vGroupTag(v, q)}
         ${facts ? `<span class="sub num">${hl(facts, q)}</span>` : ""}
         ${platBadges(v)}
         ${people ? `<span class="sub">${hl(people, q)}</span>` : ""}
@@ -2176,7 +2179,7 @@ function renderTimeline(el, list, month){
     }).join("");
     const h = 8 + Math.max(1, lanes.length) * 26;
     return `<div class="tlr${r.unknown ? " unk" : ""}">
-      <div class="tln">${r.id ? `<a href="#villa-${esc(r.id)}">${esc(r.name)}</a>` : `<span>${esc(r.name)}</span><small>${r.amb ? "ยังไม่ระบุห้อง" : "ยังไม่ผูกกับวิลล่า"}</small>`}${clash.size ? `<span class="tlwarn" title="มีการจองซ้อนวันในวิลล่านี้">⚠️ ซ้อน</span>` : ""}</div>
+      <div class="tln">${r.id ? `<a href="#villa-${esc(r.id)}">${esc(r.name)}</a>${S.vmap.get(r.id) && vGroup(S.vmap.get(r.id)) ? `<small class="tlg">${esc(vGroup(S.vmap.get(r.id)))}</small>` : ""}` : `<span>${esc(r.name)}</span><small>${r.amb ? "ยังไม่ระบุห้อง" : "ยังไม่ผูกกับวิลล่า"}</small>`}${clash.size ? `<span class="tlwarn" title="มีการจองซ้อนวันในวิลล่านี้">⚠️ ซ้อน</span>` : ""}</div>
       <div class="tlc" style="height:${h}px">${days.map(d => `<i class="${d.getDay() === 0 || d.getDay() === 6 ? "we" : ""} ${sameDay(d, t) ? "td" : ""}"></i>`).join("")}${bars}</div></div>`;
   };
   const body = sorted.map(rowHtml).join("");
