@@ -9,7 +9,7 @@ let body = fs.readFileSync(src, "utf8");
 const rep = (a, b) => { if (!body.includes(a)) throw new Error("not found: " + a.slice(0, 60)); body = body.replace(a, b); };
 
 rep("Read-only view: the shared villa database isn't available here, so villas are shown straight from the Google Sheet and can't be edited. Open this page on claude.ai to manage villas.",
-  url ? "ข้อมูลดึงจาก Google Sheet โดยตรง · เพิ่ม/แก้ไขการจองได้ (ต้องใส่ PIN) · แก้ข้อมูลวิลล่าได้บน claude.ai"
+  url ? "ข้อมูลดึงจาก Google Sheet โดยตรง · เพิ่ม/แก้ไขการจองและแก้ข้อมูลวิลล่าได้ (ต้องใส่ PIN)"
       : "อ่านอย่างเดียว: ข้อมูลดึงจาก Google Sheet โดยตรง ถ้าต้องการเพิ่ม/แก้ไขการจองหรือวิลล่า ให้เปิดเวอร์ชันบน claude.ai");
 rep(`moved:"This booking's row moved`, `bad_pin:"รหัส PIN ไม่ถูกต้อง กด Save อีกครั้งแล้วใส่ PIN ใหม่", no_pin:"ต้องใส่ PIN ก่อนบันทึก กด Save อีกครั้ง", net:"ติดต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", moved:"This booking's row moved`);
 
@@ -37,7 +37,7 @@ const shim = url ? `<script>
   window.claude = { use: function(name){ return name === "mcp" ? Promise.resolve(mcp) : Promise.reject(new Error("not available")); } };
 })();
 </script>` : "";
-const hide = url ? `[data-act="nmark"]` : `[data-act="badd"],[data-bedit],[data-act="nmark"]`;
+const hide = url ? `[data-act="nmark"]` : `[data-act="badd"],[data-bedit],[data-sedit],[data-act="nmark"]`;
 
 const html = `<!doctype html>
 <html lang="th"><head><meta charset="utf-8">

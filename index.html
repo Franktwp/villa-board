@@ -712,6 +712,8 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .tlb.cl{border-top-left-radius:0;border-bottom-left-radius:0} .tlb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .tlb.x{background:repeating-linear-gradient(45deg,#CBD5E1 0 4px,#F1F5F9 4px 8px)!important;color:#64748B!important;text-decoration:line-through}
 .tlb.clash{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.vcw{position:relative}.vcw .vce{position:absolute;right:38px;top:10px;z-index:1}
+.rnlist .it{align-items:flex-start}.rnlist input[type=checkbox]{margin-top:4px;width:18px;height:18px;flex:none}
 .tlb.auto{outline:2px dashed rgba(255,255,255,.95);outline-offset:-4px}
 @media (max-width:640px){.tl{--cw:32px;--nw:120px}.tln{font-size:12px;padding:6px 8px}}
 /* room for the floating Add booking button; keep toasts above it */
@@ -1160,7 +1162,7 @@ async function initStore(){
   }
   if (!db) {
     S.dbState = "none"; S.can.write = false; S.can.admin = false;
-    setBanner("db", "info", "ข้อมูลดึงจาก Google Sheet โดยตรง · เพิ่ม/แก้ไขการจองได้ (ต้องใส่ PIN) · แก้ข้อมูลวิลล่าได้บน claude.ai");
+    setBanner("db", "info", "ข้อมูลดึงจาก Google Sheet โดยตรง · เพิ่ม/แก้ไขการจองและแก้ข้อมูลวิลล่าได้ (ต้องใส่ PIN)");
     useSheetVillas(); render(); return;
   }
   S.dbState = "ok";
@@ -1463,22 +1465,22 @@ function drawVillaTable(){
         <td><div class="pbs">${stBadge(v.status)}${occ ? '<span class="pill stay">Occupied</span>' : ""}</div></td>
         <td><div class="acts">
           <a class="btn ghost icon sm" href="#villa-${esc(v.villa_id)}" title="View details" aria-label="View details of ${esc(vName(v))}">${ICON.eye}</a>
-          ${S.can.write ? `<button class="btn ghost icon sm" type="button" data-edit="${esc(v.villa_id)}" title="Edit villa" aria-label="Edit ${esc(vName(v))}">${ICON.edit}</button>
-          <button class="btn ghost icon sm" type="button" data-del="${esc(v.villa_id)}" title="Delete villa" aria-label="Delete ${esc(vName(v))}">${ICON.del}</button>` : ""}
+          <button class="btn ghost icon sm" type="button" data-sedit="${esc(v.villa_id)}" title="Edit villa" aria-label="Edit ${esc(vName(v))}">${ICON.edit}</button>
+          ${S.can.write ? `<button class="btn ghost icon sm" type="button" data-del="${esc(v.villa_id)}" title="Delete villa" aria-label="Delete ${esc(vName(v))}">${ICON.del}</button>` : ""}
         </div></td></tr>`;
     }).join("")}</tbody></table>
     <div class="vcards">${rows.map(v => {
       const sub = v.villa_name && v.villa_name !== vName(v) ? v.villa_name : "";
       const facts = [v.room_number ? "Room " + v.room_number : "", v.rooms != null ? v.rooms + " rooms" : "", v.max_guests != null ? v.max_guests + " guests" : ""].filter(Boolean).join(" · ");
       const people = [v.owner && v.owner.name ? "Owner: " + v.owner.name : (v.owner && v.owner.line_group ? "LINE: " + v.owner.line_group : ""), v.housekeeper && v.housekeeper.name ? "Housekeeper: " + v.housekeeper.name : ""].filter(Boolean).join(" · ");
-      return `<a class="vcard" href="#villa-${esc(v.villa_id)}">
+      return `<div class="vcw"><button class="btn sm vce" type="button" data-sedit="${esc(v.villa_id)}" aria-label="Edit ${esc(vName(v))}">${ICON.edit} Edit</button><a class="vcard" href="#villa-${esc(v.villa_id)}">
         <span class="top"><span class="mono muted">${hl(v.villa_id, q)}</span>${stBadge(v.status)}${occupied(v.villa_id) ? '<span class="pill stay">Occupied</span>' : ""}<span class="go" aria-hidden="true">›</span></span>
         <b>${hl(vName(v), q)}</b>
         ${sub ? `<span class="sub">${hl(sub, q)}</span>` : ""}
         ${facts ? `<span class="sub num">${hl(facts, q)}</span>` : ""}
         ${platBadges(v)}
         ${people ? `<span class="sub">${hl(people, q)}</span>` : ""}
-      </a>`;
+      </a></div>`;
     }).join("")}</div></div>
     <div class="tfoot">
       <span class="num">Showing ${(S.page - 1) * S.size + 1}–${Math.min(S.page * S.size, list.length)} of ${list.length}${list.length !== all.length ? ` (filtered from ${all.length})` : ""}</span>
@@ -1609,7 +1611,8 @@ function renderDetail(id){
         </div>
         <div class="qa">
           ${villaLineBtn(v)}
-          ${S.can.write ? `<button class="btn primary" type="button" data-edit="${esc(id)}">${ICON.edit} Edit Villa</button>` : ""}
+          <button class="btn primary" type="button" data-sedit="${esc(id)}">${ICON.edit} Edit</button>
+          ${S.can.write ? `<button class="btn" type="button" data-edit="${esc(id)}">${ICON.edit} Edit details</button>` : ""}
         </div>
       </div>
       <div class="tabs" role="tablist">${TABS_.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join("")}</div>
@@ -2436,8 +2439,11 @@ async function saveVilla(editId, more){
       }
     }
     // reflect immediately; the live snapshot confirms
+    const oldShown = prev ? vName(prev) : "";
     const list = S.villas.filter(v => v.villa_id !== id).concat([doc]); setVillas(list);
     toast(editing ? `Saved ${vName(doc)}` : `Added ${vName(doc)} (${id})`);
+    const renamed = editing && !more && norm(vName(doc)) !== norm(oldShown) ? villaRes(id).filter(b => norm(b.sheetVilla) !== norm(vName(doc))) : [];
+    if (renamed.length) { saving = false; closeModal(); render(); openRenamePrompt(oldShown, vName(doc), renamed); return; }
     if (more) { saving = false; closeModal(); render(); openForm(null); return; }
     closeModal();
     if (!editing) go("villa-" + id); else render();
@@ -2447,6 +2453,161 @@ async function saveVilla(editId, more){
     saving = false; document.querySelectorAll('[data-act="save"]').forEach(b => b.disabled = false);
   }
 }
+/* ===== Edit a villa in the Google Sheet ("OTA Villa Matching") + rename its bookings ===== */
+const OTA_TAB = "OTA Villa Matching";
+const otaRange = r => `'${OTA_TAB}'!${r}`;
+const colLetter = n => { let s = ""; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+const mcpVals = res => (res && res.payload && (res.payload.values || (res.payload.content && res.payload.content.values))) || [];
+// The sheet row behind a villa: same sheet key first, then the row sharing the most OTA listing names with it.
+function sheetRowOf(v){
+  if (!v || !S.sheetVillaRows) return null;
+  const all = mapSheetRows(S.sheetVillaRows);
+  const keys = (v.source && (v.source.keys || [v.source.key])) || [];
+  const byKey = all.find(sv => (sv.source.keys || [sv.source.key]).some(k => k && keys.includes(k)));
+  if (byKey) return byKey;
+  const mine = (v.listings || []).map(l => platKey(l.platform) + ":" + norm(l.property_name));
+  let best = null, n = 0;
+  all.forEach(sv => { const c = sv.listings.filter(l => mine.includes(platKey(l.platform) + ":" + norm(l.property_name))).length; if (c > n) { n = c; best = sv; } });
+  return best;
+}
+const SE_FIELDS = [["short","ชื่อวิลล่า (Short Name)"],["group","ชื่อกลุ่ม LINE (Linegroup)"],["line","ลิงก์กลุ่ม LINE"],["airbnb","ชื่อบน Airbnb"],["booking","ชื่อบน Booking"],["trip","ชื่อบน Trip"],["agoda","ชื่อบน Agoda"],["note","หมายเหตุ"]];
+const SE_HDR = { group:["Linegroup","LINE group"], owner:["Owner","เจ้าของ"], airbnb:["Airbnb"], booking:["Booking","Booking.com"], trip:["Trip","Trip.com"], agoda:["Agoda"], note:["หมายเหตุ","Note","Notes"], line:["LINE Link","Line link","LINE URL"], short:["Short Name","ShortName","ชื่อย่อ"] };
+function sheetEditVals(v, sv){
+  const ln = k => ((sv.listings || []).find(l => platKey(l.platform) === k) || {}).property_name || "";
+  return { short: vName(v), group: sv.owner.line_group || "", line: sv.owner.line_link || "", airbnb: ln("airbnb"), booking: ln("booking"), trip: ln("trip"), agoda: ln("agoda"), note: sv.notes || "" };
+}
+function openSheetVillaForm(id){
+  const v = S.vmap.get(id); if (!v) return;
+  const sv = sheetRowOf(v);
+  if (!sv) { if (S.can.write) openForm(id); else toast("ไม่พบแถวของวิลล่านี้ในชีต OTA Villa Matching"); return; }
+  const val = sheetEditVals(v, sv);
+  S._se = { id, row: sv.source.sheet_row, key: sv.source.key, before: val, oldName: vName(v) };
+  openModal(`
+    <header><h2>Edit ${esc(vName(v))}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
+    <form class="mb" id="seform" novalidate>
+      <p class="muted" style="margin:0;font-size:13px">บันทึกลงชีต “${OTA_TAB}” แถว ${sv.source.sheet_row}${S.can.write ? ` · ข้อมูลอื่น (เบอร์โทร แม่บ้าน รหัสเข้าบ้าน) แก้ได้ที่ <button class="btn sm" type="button" data-edit="${esc(id)}">Edit details</button>` : ""}</p>
+      <div class="fg">${SE_FIELDS.map(([k, label]) => `<div class="f ${k === "short" || k === "note" ? "w3" : k === "line" ? "w2" : ""}" data-wrap="${k}"><label for="se_${k}">${esc(label)}${k === "short" ? ' <span class="req" aria-hidden="true">*</span>' : ""}</label>
+        ${k === "note" ? `<textarea class="inp" id="se_${k}" data-se="${k}" rows="2">${esc(val[k])}</textarea>` : `<input class="inp" id="se_${k}" data-se="${k}" value="${esc(val[k])}" ${k === "short" ? "autofocus" : ""} ${k === "line" ? 'placeholder="https://line.me/…"' : ""}>`}
+        <span class="err" hidden></span></div>`).join("")}</div>
+      <p class="muted" style="margin:0;font-size:12.5px">ถ้าเปลี่ยนชื่อวิลล่า หลังบันทึกจะแสดงการจองของวิลล่านี้ให้เลือกว่าจะเปลี่ยนเป็นชื่อใหม่ในชีต Reservation ด้วยหรือไม่</p>
+      <div id="seErr" class="banner err" hidden></div>
+    </form>
+    <footer><button class="btn l" type="button" data-act="mclose">Cancel</button><button class="btn primary" type="button" id="sesave" data-act="sesave">Save</button></footer>`);
+}
+let seSaving = false;
+async function saveSheetVilla(){
+  if (seSaving || !S._se) return;
+  const se = S._se, d = {};
+  document.querySelectorAll("#seform [data-se]").forEach(el => d[el.dataset.se] = el.value.trim());
+  const errs = {};
+  if (!d.short) errs.short = "Required";
+  if (d.line && !/^https?:\/\//i.test(d.line)) errs.line = "Start the link with https://";
+  const dup = d.short && S.villas.find(o => o.villa_id !== se.id && norm(vName(o)) === norm(d.short));
+  if (dup) errs.short = `ชื่อนี้ใช้แล้วกับ ${vName(dup)} · ชื่อต้องไม่ซ้ำกัน`;
+  document.querySelectorAll("#seform [data-wrap]").forEach(w => { const e = errs[w.dataset.wrap], s = w.querySelector(".err"); w.classList.toggle("invalid", !!e); s.hidden = !e; s.textContent = e || ""; });
+  if (Object.keys(errs).length) { const f = document.querySelector("#seform .invalid .inp"); if (f) f.focus(); return; }
+  const changed = SE_FIELDS.map(([k]) => k).filter(k => d[k] !== se.before[k]);
+  if (!changed.length) { closeModal(); return; }
+  const err = $("#seErr"); err.hidden = true;
+  seSaving = true; $("#sesave").disabled = true; $("#sesave").textContent = "Saving…";
+  try {
+    const mcp = await getMcp();
+    if (!mcp) throw { code:"server_not_connected" };
+    const all = mcpVals(await mcp.callTool("Google Sheets", "get_values", { spreadsheetId: SHEET_ID, range: otaRange("A1:Z") }, { cache: false }));
+    const hdr = (all[0] || []).map(norm);
+    // the row may have moved since the page loaded: find it again by its sheet key
+    const keyOf = r => { const m = mapSheetRows([all[0], r]); return m[0] ? m[0].source.key : ""; };
+    let rowNum = se.row;
+    if (keyOf(all[rowNum - 1] || []) !== se.key) {
+      const hits = all.map((r, i) => i > 0 && keyOf(r) === se.key ? i + 1 : 0).filter(Boolean);
+      if (hits.length !== 1) throw { code:"moved" };
+      rowNum = hits[0];
+    }
+    const row = (all[rowNum - 1] || []).slice();
+    while (row.length < hdr.length) row.push("");
+    const colOf = k => { for (const a of SE_HDR[k]) { const i = hdr.indexOf(norm(a)); if (i >= 0) return i; } return -1; };
+    for (const k of changed) {
+      let i = colOf(k);
+      if (k === "line" && i < 0) i = colOf("owner");
+      if (i < 0) throw { code:"tool_error", message:`ไม่พบคอลัมน์ ${SE_HDR[k][0]} ในชีต` };
+      row[i] = d[k];
+    }
+    // a link that lived in the Owner column moves to the LINE Link column when edited there
+    if (changed.includes("line") && colOf("line") >= 0) { const oi = colOf("owner"); if (oi >= 0 && /^https?:\/\//i.test(row[oi] || "") && norm(row[oi]) === norm(se.before.line)) row[oi] = d.line; }
+    await mcp.callTool("Google Sheets", "update_values", { spreadsheetId: SHEET_ID, range: otaRange(`A${rowNum}:${colLetter(row.length - 1)}${rowNum}`), values: [row] });
+    const v = S.vmap.get(se.id);
+    const affected = changed.includes("short") && norm(d.short) !== norm(se.oldName) ? villaRes(se.id).filter(b => norm(b.sheetVilla) !== norm(d.short)) : [];
+    closeModal(); toast(`Saved ${d.short}`);
+    S._se = null;
+    await loadSheet(true);
+    if (affected.length) openRenamePrompt(se.oldName, d.short, affected);
+  } catch (e) {
+    const m = { server_not_connected:"การแก้ไขต้องเชื่อม Google Sheet (เปิดบน claude.ai หรือเว็บ GitHub ที่ตั้ง Apps Script แล้ว)", bad_pin:"รหัส PIN ไม่ถูกต้อง กด Save อีกครั้งแล้วใส่ PIN ใหม่", no_pin:"ต้องใส่ PIN ก่อนบันทึก",
+      bad_range:"Apps Script ยังไม่อนุญาตให้แก้ชีต OTA Villa Matching · ต้องอัปเดต Code.gs แล้ว Deploy ใหม่", moved:"แถวของวิลล่านี้ในชีตถูกย้ายหรือแก้ไปแล้ว กด Refresh แล้วลองใหม่", net:"ติดต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง" }[e && e.code];
+    err.textContent = m || ("บันทึกไม่สำเร็จ" + (e && e.message ? ": " + e.message : ""));
+    err.hidden = false;
+  } finally { seSaving = false; const b = $("#sesave"); if (b) { b.disabled = false; b.textContent = "Save"; } }
+}
+// After a villa is renamed: list its bookings and offer to write the new name into the Reservation sheet.
+// Bookings still written with the old name would stop matching the villa once the old name is gone.
+function openRenamePrompt(oldName, newName, list){
+  const sorted = list.slice().sort((a, z) => (z.cin || 0) - (a.cin || 0));
+  S._rn = { newName, keys: sorted.map(b => b.key) };
+  const t = today();
+  openModal(`
+    <header><h2>เปลี่ยนชื่อในการจองด้วยไหม?</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
+    <div class="mb">
+      <p style="margin:0">เปลี่ยนชื่อวิลล่าจาก <b>${esc(oldName)}</b> เป็น <b>${esc(newName)}</b> แล้ว · มี <b>${sorted.length}</b> การจองของวิลล่านี้ในชีต Reservation ที่ยังใช้ชื่ออื่นอยู่</p>
+      <p class="muted" style="margin:0;font-size:13px">ติ๊กการจองที่ต้องการเปลี่ยนคอลัมน์ Villa เป็น “${esc(newName)}” · ที่ติ๊กไว้ให้แล้วคือการจองที่เขียนด้วยชื่อเดิม ซึ่งจะไม่ผูกกับวิลล่านี้แล้วถ้าไม่เปลี่ยน</p>
+      <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="rnall"> เลือกทั้งหมด</label>
+      <div class="mini rnlist" style="max-height:340px;overflow:auto">${sorted.map(b => `<label class="it" style="cursor:pointer">
+        <input type="checkbox" data-rn="${esc(b.key)}" ${norm(b.sheetVilla) === norm(oldName) ? "checked" : ""}>
+        <span style="flex:1;min-width:160px">${platBadge(b.platform)} <b>${esc(b.guest || "Guest")}</b> <span class="muted">· ${esc(fmtD(b.cin))} → ${esc(fmtD(b.cout))}${b.cout && b.cout < t ? " · ผ่านไปแล้ว" : ""}${isCancelled(b) ? " · ยกเลิก" : ""}</span><br>
+        <small class="muted">ชื่อในชีตตอนนี้: “${esc(b.sheetVilla || "-")}”</small></span></label>`).join("")}</div>
+      <div id="rnErr" class="banner err" hidden></div>
+    </div>
+    <footer><button class="btn l" type="button" data-act="mclose">ไม่ต้องเปลี่ยน</button><button class="btn primary" type="button" id="rngo" data-act="rnapply">เปลี่ยนเป็นชื่อใหม่</button></footer>`);
+  const upd = () => { const n = document.querySelectorAll("[data-rn]:checked").length; $("#rngo").textContent = n ? `เปลี่ยนเป็นชื่อใหม่ (${n})` : "เปลี่ยนเป็นชื่อใหม่"; $("#rngo").disabled = !n; $("#rnall").checked = n === sorted.length; };
+  $("#rnall").addEventListener("change", e => { document.querySelectorAll("[data-rn]").forEach(c => c.checked = e.target.checked); upd(); });
+  document.querySelectorAll("[data-rn]").forEach(c => c.addEventListener("change", upd));
+  upd();
+}
+let rnBusy = false;
+async function applyRename(){
+  if (rnBusy || !S._rn) return;
+  const keys = [...document.querySelectorAll("[data-rn]:checked")].map(c => c.dataset.rn);
+  const list = keys.map(k => S.res.find(b => b.key === k)).filter(Boolean);
+  if (!list.length) return;
+  const err = $("#rnErr"); err.hidden = true;
+  rnBusy = true; const btn = $("#rngo"); btn.disabled = true;
+  let done = 0; const failed = [];
+  try {
+    const mcp = await getMcp();
+    if (!mcp) throw { code:"server_not_connected" };
+    for (const b of list) {
+      btn.textContent = `กำลังเปลี่ยน ${done + 1}/${list.length}…`;
+      try {
+        const rowNum = await findSheetRow(mcp, b);
+        const cur = mcpVals(await mcp.callTool("Google Sheets", "get_values", { spreadsheetId: SHEET_ID, range: `Reservation!A${rowNum}:K${rowNum}` }, { cache: false }))[0] || [];
+        const row = cur.slice(); while (row.length < 11) row.push("");
+        row[1] = S._rn.newName;
+        await mcp.callTool("Google Sheets", "update_values", { spreadsheetId: SHEET_ID, range: `Reservation!A${rowNum}:K${rowNum}`, values: [row.slice(0, 11)] });
+        b.sheetVilla = S._rn.newName; done++;
+      } catch (e) { if (e && (e.code === "bad_pin" || e.code === "no_pin" || e.code === "net")) throw e; failed.push(b); }
+    }
+    if (failed.length) {
+      err.textContent = `เปลี่ยนแล้ว ${done} รายการ · ไม่สำเร็จ ${failed.length} รายการ (${failed.map(b => b.guest || b.bid).join(", ")}) แถวอาจถูกย้ายในชีต กด Refresh แล้วแก้ที่การจองนั้น`;
+      err.hidden = false; btn.textContent = "ปิด"; btn.dataset.act = "mclose"; btn.disabled = false;
+    } else { closeModal(); toast(`เปลี่ยนชื่อใน ${done} การจองแล้ว`); }
+    S._rn = null;
+    loadSheet(true);
+  } catch (e) {
+    const m = { server_not_connected:"การแก้ไขต้องเชื่อม Google Sheet", bad_pin:"รหัส PIN ไม่ถูกต้อง กดอีกครั้งแล้วใส่ PIN ใหม่", no_pin:"ต้องใส่ PIN ก่อน", net:"ติดต่อ Google Sheet ไม่ได้" }[e && e.code];
+    err.textContent = (m || "เปลี่ยนไม่สำเร็จ" + (e && e.message ? ": " + e.message : "")) + (done ? ` · เปลี่ยนไปแล้ว ${done} รายการ` : "");
+    err.hidden = false; btn.disabled = false; btn.textContent = "ลองอีกครั้ง";
+  } finally { rnBusy = false; }
+}
+
 function confirmDelete(id){
   const v = S.vmap.get(id); if (!v) return;
   const n = villaRes(id).length;
@@ -2971,6 +3132,7 @@ document.addEventListener("click", e => {
   if (ds.sort) { S.sort = { k:ds.sort, d:S.sort.k === ds.sort ? -S.sort.d : 1 }; ls.set("sort", S.sort); drawVillaTable(); return; }
   if (ds.page) { S.page = +ds.page; drawVillaTable(); $("#vtable").scrollIntoView({ block:"start", behavior:"smooth" }); return; }
   if (ds.vstat !== undefined) { S.vStatus = S.vStatus === ds.vstat ? "" : ds.vstat; $("#vStatus").value = S.vStatus; S.page = 1; drawVillaTable(); return; }
+  if (ds.sedit) { openSheetVillaForm(ds.sedit); return; }
   if (ds.edit) { openForm(ds.edit, ds.focus); return; }
   if (ds.del) { confirmDelete(ds.del); return; }
   if (ds.tab) { S.tab = ds.tab; renderPage(); return; }
@@ -3014,6 +3176,8 @@ document.addEventListener("click", e => {
     case "dosync": doSync(); break;
     case "mclose": closeModal(); break;
     case "save": saveVilla(ds.id || null, !!ds.more); break;
+    case "sesave": saveSheetVilla(); break;
+    case "rnapply": applyRename(); break;
     case "dodel": doDelete(ds.id); break;
     case "unlink": saveLink(ds.key, null); break;
     case "ladd": { const w = document.createElement("div"); w.innerHTML = listingRow({ platform:"Airbnb", property_name:"", listing_id:"", listing_url:"", status:"Listed", notes:"" }); const row = w.firstElementChild; $("#lrows").appendChild(row); row.querySelector('[data-l="property_name"]').focus(); break; }
