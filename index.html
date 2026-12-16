@@ -712,6 +712,8 @@ h1,h2,h3,.brand,.stat b,.mcol h3,.sech,.dash h2,.ocard header b{font-family:var(
 .tlb.cl{border-top-left-radius:0;border-bottom-left-radius:0} .tlb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .tlb.x{background:repeating-linear-gradient(45deg,#CBD5E1 0 4px,#F1F5F9 4px 8px)!important;color:#64748B!important;text-decoration:line-through}
 .tlb.clash{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.chrows{display:flex;flex-direction:column;gap:8px}.chrow{display:flex;align-items:center;gap:8px}.chrow .pb{min-width:92px;text-align:center}.chrow .inp{flex:1;min-width:0}
+.mini .it .mact{display:flex;gap:6px;margin-left:auto}
 .vcw{position:relative}.vcw .vce{position:absolute;right:38px;top:10px;z-index:1}
 .rnlist .it{align-items:flex-start}.rnlist input[type=checkbox]{margin-top:4px;width:18px;height:18px;flex:none}
 .tlb.auto{outline:2px dashed rgba(255,255,255,.95);outline-offset:-4px}
@@ -1536,7 +1538,19 @@ function bookingMini(list, empty){
   return `<div class="mini">${list.map(b => `<div class="it">
     <span class="d num">${esc(fmtD(b.cin))} → ${esc(fmtD(b.cout))}</span>
     <span style="flex:1;min-width:120px"><b>${esc(b.guest || "Guest")}</b> <span class="muted">· ${esc(b.platform)}${b.nights != null ? " · " + b.nights + " nights" : ""}</span></span>
-    ${statusPill(b.status)}</div>`).join("")}</div>`;
+    ${statusPill(b.status)}
+    <span class="mact"><button class="btn sm" type="button" data-bgo="${esc(b.key)}" title="เปิดการจองนี้ในหน้า Booking">ดูการจอง ›</button>${b.pending ? "" : `<button class="btn sm" type="button" data-bedit="${esc(b.key)}" title="แก้ไขการจองนี้">${ICON.edit} Edit</button>`}</span></div>`).join("")}</div>`;
+}
+// Open the Booking page on one booking: search by its Booking ID (or guest), all dates, highlighted.
+function goToBooking(key){
+  const b = S.res.find(x => x.key === key); if (!b) return;
+  closeModal();
+  S.bq = b.bid || b.guest || ""; S.bPlat = ""; S.bStatus = ""; S.rng = "all"; S.bFrom = S.bTo = ""; S.mounted = "";
+  S.flash = key;
+  if (S.route.name !== "bookings") go("bookings"); else render();
+  const find = n => { const el = document.querySelector(`#page [data-bkey="${CSS.escape(key)}"]`); if (el) el.scrollIntoView({ block:"center", behavior:"smooth" }); else if (n) setTimeout(() => find(n - 1), 120); };
+  setTimeout(() => find(10), 60);
+  setTimeout(() => { S.flash = null; }, 6000);
 }
 function renderDetail(id){
   const el = $("#page");
@@ -2471,6 +2485,14 @@ function sheetRowOf(v){
   return best;
 }
 const SE_FIELDS = [["short","ชื่อวิลล่า (Short Name)"],["group","ชื่อกลุ่ม LINE (Linegroup)"],["line","ลิงก์กลุ่ม LINE"],["airbnb","ชื่อบน Airbnb"],["booking","ชื่อบน Booking"],["trip","ชื่อบน Trip"],["agoda","ชื่อบน Agoda"],["note","หมายเหตุ"]];
+const SE_CH = ["airbnb","booking","trip","agoda"];
+function chToggle(k, on){
+  const r = document.querySelector(`[data-chrow="${k}"]`), a = document.querySelector(`[data-chadd="${k}"]`); if (!r) return;
+  r.hidden = !on; a.hidden = on;
+  const inp = r.querySelector("input");
+  if (on) inp.focus(); else inp.value = "";
+  document.querySelector(".chnone").hidden = SE_CH.some(c => !document.querySelector(`[data-chrow="${c}"]`).hidden);
+}
 const SE_HDR = { group:["Linegroup","LINE group"], owner:["Owner","เจ้าของ"], airbnb:["Airbnb"], booking:["Booking","Booking.com"], trip:["Trip","Trip.com"], agoda:["Agoda"], note:["หมายเหตุ","Note","Notes"], line:["LINE Link","Line link","LINE URL"], short:["Short Name","ShortName","ชื่อย่อ"] };
 function sheetEditVals(v, sv){
   const ln = k => ((sv.listings || []).find(l => platKey(l.platform) === k) || {}).property_name || "";
@@ -2486,9 +2508,18 @@ function openSheetVillaForm(id){
     <header><h2>Edit ${esc(vName(v))}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
     <form class="mb" id="seform" novalidate>
       <p class="muted" style="margin:0;font-size:13px">บันทึกลงชีต “${OTA_TAB}” แถว ${sv.source.sheet_row}${S.can.write ? ` · ข้อมูลอื่น (เบอร์โทร แม่บ้าน รหัสเข้าบ้าน) แก้ได้ที่ <button class="btn sm" type="button" data-edit="${esc(id)}">Edit details</button>` : ""}</p>
-      <div class="fg">${SE_FIELDS.map(([k, label]) => `<div class="f ${k === "short" || k === "note" ? "w3" : k === "line" ? "w2" : ""}" data-wrap="${k}"><label for="se_${k}">${esc(label)}${k === "short" ? ' <span class="req" aria-hidden="true">*</span>' : ""}</label>
+      <div class="fg">${SE_FIELDS.filter(([k]) => !SE_CH.includes(k)).map(([k, label]) => `<div class="f ${k === "short" || k === "note" ? "w3" : k === "line" ? "w2" : ""}" data-wrap="${k}"><label for="se_${k}">${esc(label)}${k === "short" ? ' <span class="req" aria-hidden="true">*</span>' : ""}</label>
         ${k === "note" ? `<textarea class="inp" id="se_${k}" data-se="${k}" rows="2">${esc(val[k])}</textarea>` : `<input class="inp" id="se_${k}" data-se="${k}" value="${esc(val[k])}" ${k === "short" ? "autofocus" : ""} ${k === "line" ? 'placeholder="https://line.me/…"' : ""}>`}
         <span class="err" hidden></span></div>`).join("")}</div>
+      <fieldset class="sech-ch"><legend>ช่องทางการขาย</legend>
+        <div class="chrows">${SE_CH.map(k => `<div class="chrow" data-chrow="${k}" ${val[k] ? "" : "hidden"}>
+          <span class="pb ${k}">${esc(PLAT_LABEL[k])}</span>
+          <input class="inp" id="se_${k}" data-se="${k}" value="${esc(val[k])}" placeholder="ชื่อวิลล่าบน ${esc(PLAT_LABEL[k])}" aria-label="ชื่อบน ${esc(PLAT_LABEL[k])}">
+          <button class="btn ghost icon sm" type="button" data-chrm="${k}" aria-label="ลบช่องทาง ${esc(PLAT_LABEL[k])}" title="ลบช่องทางนี้">${ICON.del}</button></div>`).join("")}
+          <p class="muted chnone" style="margin:0;font-size:13px" ${SE_CH.some(k => val[k]) ? "hidden" : ""}>ยังไม่มีช่องทางการขาย</p></div>
+        <div class="qa"><span class="muted" style="font-size:13px">เพิ่มช่องทาง:</span>${SE_CH.map(k => `<button class="btn sm" type="button" data-chadd="${k}" ${val[k] ? "hidden" : ""}>${ICON.plus} ${esc(PLAT_LABEL[k])}</button>`).join("")}</div>
+        <p class="muted" style="margin:0;font-size:12.5px">ใส่ชื่อวิลล่าให้ตรงกับที่ขึ้นในแต่ละช่องทาง เว็บใช้ชื่อนี้จับคู่การจองกับวิลล่า · ลบช่องทางแล้วกด Save ชื่อในชีตจะถูกล้าง</p>
+      </fieldset>
       <p class="muted" style="margin:0;font-size:12.5px">ถ้าเปลี่ยนชื่อวิลล่า หลังบันทึกจะแสดงการจองของวิลล่านี้ให้เลือกว่าจะเปลี่ยนเป็นชื่อใหม่ในชีต Reservation ด้วยหรือไม่</p>
       <div id="seErr" class="banner err" hidden></div>
     </form>
@@ -3133,6 +3164,9 @@ document.addEventListener("click", e => {
   if (ds.page) { S.page = +ds.page; drawVillaTable(); $("#vtable").scrollIntoView({ block:"start", behavior:"smooth" }); return; }
   if (ds.vstat !== undefined) { S.vStatus = S.vStatus === ds.vstat ? "" : ds.vstat; $("#vStatus").value = S.vStatus; S.page = 1; drawVillaTable(); return; }
   if (ds.sedit) { openSheetVillaForm(ds.sedit); return; }
+  if (ds.chadd) { chToggle(ds.chadd, true); return; }
+  if (ds.chrm) { chToggle(ds.chrm, false); return; }
+  if (ds.bgo) { goToBooking(ds.bgo); return; }
   if (ds.edit) { openForm(ds.edit, ds.focus); return; }
   if (ds.del) { confirmDelete(ds.del); return; }
   if (ds.tab) { S.tab = ds.tab; renderPage(); return; }
