@@ -1396,7 +1396,7 @@ function renderVillaList(){
         <div class="phead">
           <div><h1>Villa Management</h1><p>Manage properties, contacts, platform listings, and operational information.</p></div>
           <button class="btn" type="button" data-act="sync" id="syncBtn" title="Add villas that are in the Google Sheet but not in this database yet">${ICON.sync} Sync from sheet</button>
-          <button class="btn primary" type="button" data-act="add" id="addBtn">${ICON.plus} Add New Villa</button>
+          <button class="btn primary" type="button" data-act="sadd" id="addBtn">${ICON.plus} Add New Villa</button>
         </div>
         <div class="stats" id="vstats"></div>
         <div class="toolbar">
@@ -1425,7 +1425,8 @@ function renderVillaList(){
   $("#vHk").innerHTML = `<option value="">All housekeepers</option>` + hks.map(o => `<option>${esc(o)}</option>`).join("");
   if (!owners.includes(S.vOwner)) S.vOwner = ""; if (!hks.includes(S.vHk)) S.vHk = "";
   $("#vOwner").value = S.vOwner; $("#vHk").value = S.vHk;
-  $("#addBtn").dataset.act = S.can.write ? "add" : "sadd"; $("#syncBtn").hidden = !S.can.write;
+  // Add New Villa always writes a new row to the Google Sheet (on claude.ai it is also added to the villa database)
+  $("#addBtn").dataset.act = "sadd"; $("#syncBtn").hidden = !S.can.write;
   drawVillaTable();
 }
 function drawVillaTable(){
@@ -1440,7 +1441,7 @@ function drawVillaTable(){
     stat("m", "maintenance", "Maintenance Villas", nMt, "unavailable for repair");
   if (!S.villasReady) { t.innerHTML = `<div class="empty">Loading villas…</div>`; return; }
   if (!all.length) {
-    t.innerHTML = `<div class="empty"><b>No villas yet</b><span>Import every villa listed in the Google Sheet's “OTA Villa Matching” tab, or add one by hand.</span>${S.can.write ? `<div class="qa"><button class="btn primary" type="button" data-act="sync">${ICON.sync} Import villas from sheet</button><button class="btn" type="button" data-act="add">${ICON.plus} Add New Villa</button></div>` : ""}</div>`;
+    t.innerHTML = `<div class="empty"><b>No villas yet</b><span>Import every villa listed in the Google Sheet's “OTA Villa Matching” tab, or add one by hand.</span>${S.can.write ? `<div class="qa"><button class="btn primary" type="button" data-act="sync">${ICON.sync} Import villas from sheet</button><button class="btn" type="button" data-act="sadd">${ICON.plus} Add New Villa</button></div>` : ""}</div>`;
     return;
   }
   const list = filteredVillas();
@@ -2563,8 +2564,18 @@ async function saveSheetVilla(){
       closeModal(); toast(`เพิ่มวิลล่า ${d.short} แล้ว`);
       S._se = null;
       await loadSheet(true);
+      // claude.ai keeps villas in its database: add the new sheet row there too, so it shows up right away
+      if (db && S.can.write && S.dbState === "ok") {
+        const sv = S.sheetVillaRows && mapSheetRows(S.sheetVillaRows).find(o => norm(o.short_name) === norm(d.short));
+        if (sv && !S.villas.some(o => (o.source && (o.source.keys || [o.source.key]) || []).some(k => k && sv.source.keys.includes(k)))) {
+          const id = nextVillaId(), now = new Date().toISOString();
+          const doc = { ...sv, villa_id:id, created_at:now, updated_at:now };
+          try { await db.doc("villas/" + id).set(doc); setVillas(S.villas.concat([doc])); }
+          catch (e) { toast("เพิ่มในชีตแล้ว แต่บันทึกลงฐานข้อมูลวิลล่าไม่สำเร็จ · กด Sync from sheet"); }
+        }
+      }
       const nv = S.villas.find(o => norm(vName(o)) === norm(d.short));
-      if (nv) go("villa-" + nv.villa_id);
+      if (nv) go("villa-" + nv.villa_id); else render();
       return;
     }
     // the row may have moved since the page loaded: find it again by its sheet key
