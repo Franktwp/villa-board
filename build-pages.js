@@ -37,7 +37,7 @@ const shim = url ? `<script>
   window.claude = { use: function(name){ return name === "mcp" ? Promise.resolve(mcp) : Promise.reject(new Error("not available")); } };
 })();
 </script>` : "";
-const hide = url ? `[data-act="nmark"]` : `[data-act="badd"],[data-bedit],[data-sedit],[data-act="nmark"]`;
+const hide = url ? `[data-act="nmark"]` : `[data-act="badd"],[data-bedit],[data-sedit],[data-act="sadd"],[data-act="nmark"]`;
 
 const html = `<!doctype html>
 <html lang="th"><head><meta charset="utf-8">

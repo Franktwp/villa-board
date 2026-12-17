@@ -1425,7 +1425,7 @@ function renderVillaList(){
   $("#vHk").innerHTML = `<option value="">All housekeepers</option>` + hks.map(o => `<option>${esc(o)}</option>`).join("");
   if (!owners.includes(S.vOwner)) S.vOwner = ""; if (!hks.includes(S.vHk)) S.vHk = "";
   $("#vOwner").value = S.vOwner; $("#vHk").value = S.vHk;
-  $("#addBtn").hidden = !S.can.write; $("#syncBtn").hidden = !S.can.write;
+  $("#addBtn").dataset.act = S.can.write ? "add" : "sadd"; $("#syncBtn").hidden = !S.can.write;
   drawVillaTable();
 }
 function drawVillaTable(){
@@ -2498,16 +2498,18 @@ function sheetEditVals(v, sv){
   const ln = k => ((sv.listings || []).find(l => platKey(l.platform) === k) || {}).property_name || "";
   return { short: vName(v), group: sv.owner.line_group || "", line: sv.owner.line_link || "", airbnb: ln("airbnb"), booking: ln("booking"), trip: ln("trip"), agoda: ln("agoda"), note: sv.notes || "" };
 }
+// id null: a new villa, added as a new row at the end of the sheet
 function openSheetVillaForm(id){
-  const v = S.vmap.get(id); if (!v) return;
-  const sv = sheetRowOf(v);
-  if (!sv) { if (S.can.write) openForm(id); else toast("ไม่พบแถวของวิลล่านี้ในชีต OTA Villa Matching"); return; }
-  const val = sheetEditVals(v, sv);
-  S._se = { id, row: sv.source.sheet_row, key: sv.source.key, before: val, oldName: vName(v) };
+  const isNew = !id;
+  const v = isNew ? null : S.vmap.get(id); if (!isNew && !v) return;
+  const sv = isNew ? null : sheetRowOf(v);
+  if (!isNew && !sv) { if (S.can.write) openForm(id); else toast("ไม่พบแถวของวิลล่านี้ในชีต OTA Villa Matching"); return; }
+  const val = isNew ? { short:"", group:"", line:"", airbnb:"", booking:"", trip:"", agoda:"", note:"" } : sheetEditVals(v, sv);
+  S._se = isNew ? { id:null, isNew:true, before: val, oldName:"" } : { id, row: sv.source.sheet_row, key: sv.source.key, before: val, oldName: vName(v) };
   openModal(`
-    <header><h2>Edit ${esc(vName(v))}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
+    <header><h2>${isNew ? "Add New Villa" : "Edit " + esc(vName(v))}</h2><button class="btn ghost icon" type="button" data-act="mclose" aria-label="Close">✕</button></header>
     <form class="mb" id="seform" novalidate>
-      <p class="muted" style="margin:0;font-size:13px">บันทึกลงชีต “${OTA_TAB}” แถว ${sv.source.sheet_row}${S.can.write ? ` · ข้อมูลอื่น (เบอร์โทร แม่บ้าน รหัสเข้าบ้าน) แก้ได้ที่ <button class="btn sm" type="button" data-edit="${esc(id)}">Edit details</button>` : ""}</p>
+      <p class="muted" style="margin:0;font-size:13px">${isNew ? `เพิ่มเป็นแถวใหม่ท้ายชีต “${OTA_TAB}” · ใส่ชื่อวิลล่า แล้วเพิ่มช่องทางการขายที่วิลล่านี้ลงขาย` : `บันทึกลงชีต “${OTA_TAB}” แถว ${sv.source.sheet_row}`}${!isNew && S.can.write ? ` · ข้อมูลอื่น (เบอร์โทร แม่บ้าน รหัสเข้าบ้าน) แก้ได้ที่ <button class="btn sm" type="button" data-edit="${esc(id)}">Edit details</button>` : ""}</p>
       <div class="fg">${SE_FIELDS.filter(([k]) => !SE_CH.includes(k)).map(([k, label]) => `<div class="f ${k === "short" || k === "note" ? "w3" : k === "line" ? "w2" : ""}" data-wrap="${k}"><label for="se_${k}">${esc(label)}${k === "short" ? ' <span class="req" aria-hidden="true">*</span>' : ""}</label>
         ${k === "note" ? `<textarea class="inp" id="se_${k}" data-se="${k}" rows="2">${esc(val[k])}</textarea>` : `<input class="inp" id="se_${k}" data-se="${k}" value="${esc(val[k])}" ${k === "short" ? "autofocus" : ""} ${k === "line" ? 'placeholder="https://line.me/…"' : ""}>`}
         <span class="err" hidden></span></div>`).join("")}</div>
@@ -2520,7 +2522,7 @@ function openSheetVillaForm(id){
         <div class="qa"><span class="muted" style="font-size:13px">เพิ่มช่องทาง:</span>${SE_CH.map(k => `<button class="btn sm" type="button" data-chadd="${k}" ${val[k] ? "hidden" : ""}>${ICON.plus} ${esc(PLAT_LABEL[k])}</button>`).join("")}</div>
         <p class="muted" style="margin:0;font-size:12.5px">ใส่ชื่อวิลล่าให้ตรงกับที่ขึ้นในแต่ละช่องทาง เว็บใช้ชื่อนี้จับคู่การจองกับวิลล่า · ลบช่องทางแล้วกด Save ชื่อในชีตจะถูกล้าง</p>
       </fieldset>
-      <p class="muted" style="margin:0;font-size:12.5px">ถ้าเปลี่ยนชื่อวิลล่า หลังบันทึกจะแสดงการจองของวิลล่านี้ให้เลือกว่าจะเปลี่ยนเป็นชื่อใหม่ในชีต Reservation ด้วยหรือไม่</p>
+      <p class="muted" style="margin:0;font-size:12.5px" ${isNew ? "hidden" : ""}>ถ้าเปลี่ยนชื่อวิลล่า หลังบันทึกจะแสดงการจองของวิลล่านี้ให้เลือกว่าจะเปลี่ยนเป็นชื่อใหม่ในชีต Reservation ด้วยหรือไม่</p>
       <div id="seErr" class="banner err" hidden></div>
     </form>
     <footer><button class="btn l" type="button" data-act="mclose">Cancel</button><button class="btn primary" type="button" id="sesave" data-act="sesave">Save</button></footer>`);
@@ -2538,7 +2540,7 @@ async function saveSheetVilla(){
   document.querySelectorAll("#seform [data-wrap]").forEach(w => { const e = errs[w.dataset.wrap], s = w.querySelector(".err"); w.classList.toggle("invalid", !!e); s.hidden = !e; s.textContent = e || ""; });
   if (Object.keys(errs).length) { const f = document.querySelector("#seform .invalid .inp"); if (f) f.focus(); return; }
   const changed = SE_FIELDS.map(([k]) => k).filter(k => d[k] !== se.before[k]);
-  if (!changed.length) { closeModal(); return; }
+  if (!changed.length && !se.isNew) { closeModal(); return; }
   const err = $("#seErr"); err.hidden = true;
   seSaving = true; $("#sesave").disabled = true; $("#sesave").textContent = "Saving…";
   try {
@@ -2546,6 +2548,25 @@ async function saveSheetVilla(){
     if (!mcp) throw { code:"server_not_connected" };
     const all = mcpVals(await mcp.callTool("Google Sheets", "get_values", { spreadsheetId: SHEET_ID, range: otaRange("A1:Z") }, { cache: false }));
     const hdr = (all[0] || []).map(norm);
+    const colOf = k => { for (const a of SE_HDR[k]) { const i = hdr.indexOf(norm(a)); if (i >= 0) return i; } return -1; };
+    if (se.isNew) {
+      if (!hdr.length) throw { code:"tool_error", message:"อ่านหัวคอลัมน์ของชีตไม่ได้" };
+      const row = hdr.map(() => "");
+      for (const k of SE_FIELDS.map(([k]) => k)) {
+        if (!d[k]) continue;
+        let i = colOf(k);
+        if (k === "line" && i < 0) i = colOf("owner");
+        if (i < 0) throw { code:"tool_error", message:`ไม่พบคอลัมน์ ${SE_HDR[k][0]} ในชีต` };
+        row[i] = d[k];
+      }
+      await mcp.callTool("Google Sheets", "append_values", { spreadsheetId: SHEET_ID, range: otaRange("A1"), values: [row] });
+      closeModal(); toast(`เพิ่มวิลล่า ${d.short} แล้ว`);
+      S._se = null;
+      await loadSheet(true);
+      const nv = S.villas.find(o => norm(vName(o)) === norm(d.short));
+      if (nv) go("villa-" + nv.villa_id);
+      return;
+    }
     // the row may have moved since the page loaded: find it again by its sheet key
     const keyOf = r => { const m = mapSheetRows([all[0], r]); return m[0] ? m[0].source.key : ""; };
     let rowNum = se.row;
@@ -2556,7 +2577,6 @@ async function saveSheetVilla(){
     }
     const row = (all[rowNum - 1] || []).slice();
     while (row.length < hdr.length) row.push("");
-    const colOf = k => { for (const a of SE_HDR[k]) { const i = hdr.indexOf(norm(a)); if (i >= 0) return i; } return -1; };
     for (const k of changed) {
       let i = colOf(k);
       if (k === "line" && i < 0) i = colOf("owner");
@@ -2575,7 +2595,8 @@ async function saveSheetVilla(){
   } catch (e) {
     const m = { server_not_connected:"การแก้ไขต้องเชื่อม Google Sheet (เปิดบน claude.ai หรือเว็บ GitHub ที่ตั้ง Apps Script แล้ว)", bad_pin:"รหัส PIN ไม่ถูกต้อง กด Save อีกครั้งแล้วใส่ PIN ใหม่", no_pin:"ต้องใส่ PIN ก่อนบันทึก",
       bad_range:"Apps Script ยังไม่อนุญาตให้แก้ชีต OTA Villa Matching · ต้องอัปเดต Code.gs แล้ว Deploy ใหม่", moved:"แถวของวิลล่านี้ในชีตถูกย้ายหรือแก้ไปแล้ว กด Refresh แล้วลองใหม่", net:"ติดต่อ Google Sheet ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง" }[e && e.code];
-    err.textContent = m || ("บันทึกไม่สำเร็จ" + (e && e.message ? ": " + e.message : ""));
+    const m2 = !m && e && e.code === "tool_error" && /^bad_range$/.test(e.message || "") ? "Apps Script ยังไม่อนุญาตให้แก้ชีต OTA Villa Matching · ต้องอัปเดต Code.gs แล้ว Deploy ใหม่" : "";
+    err.textContent = m || m2 || ("บันทึกไม่สำเร็จ" + (e && e.message ? ": " + e.message : ""));
     err.hidden = false;
   } finally { seSaving = false; const b = $("#sesave"); if (b) { b.disabled = false; b.textContent = "Save"; } }
 }
@@ -3211,6 +3232,7 @@ document.addEventListener("click", e => {
     case "mclose": closeModal(); break;
     case "save": saveVilla(ds.id || null, !!ds.more); break;
     case "sesave": saveSheetVilla(); break;
+    case "sadd": openSheetVillaForm(null); break;
     case "rnapply": applyRename(); break;
     case "dodel": doDelete(ds.id); break;
     case "unlink": saveLink(ds.key, null); break;

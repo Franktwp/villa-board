@@ -41,8 +41,6 @@ function doPost(e) {
     const maxCols = sheetName === "Reservation" ? 11 : 26;
     if (!Array.isArray(values) || values.length !== 1 || !Array.isArray(values[0]) || values[0].length > maxCols)
       return out_({ ok: false, code: "bad_values" });
-    // OTA Villa Matching: only editing one existing villa row (no new rows from the site)
-    if (sheetName !== "Reservation" && tool !== "update_values") return out_({ ok: false, code: "bad_range" });
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
